@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebFlow - Website Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+
+        .draggable-item { cursor: grab; user-select: none; }
+        .draggable-item:active { cursor: grabbing; }
+
+        .canvas-element {
+            position: relative;
+            outline: 2px solid transparent;
+            transition: outline 0.15s ease;
+        }
+
+        .canvas-element.selected {
+            outline: 2px solid #3b82f6 !important;
+            outline-offset: 2px;
+        }
+
+        .canvas-element:hover:not(.selected) {
+            outline: 2px dashed #9ca3af;
+            outline-offset: 2px;
+        }
+
+        .drag-over {
+            outline: 2px dashed #10b981 !important;
+            outline-offset: -2px;
+            background-color: rgba(16, 185, 129, 0.05) !important;
+        }
+
+        .component-list { max-height: calc(100vh - 200px); overflow-y: auto; }
+        .properties-panel { max-height: calc(100vh - 200px); overflow-y: auto; }
+
+        .canvas-wrapper {
+            background: linear-gradient(45deg, #1f2937 25%, transparent 25%, transparent 75%, #1f2937 75%, #1f2937),
+                        linear-gradient(45deg, #1f2937 25%, transparent 25%, transparent 75%, #1f2937 75%, #1f2937);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            background-color: #111827;
+        }
+
+        .canvas {
+            background-color: white;
+            min-height: 600px;
+            position: relative;
+            margin: 20px;
+            border-radius: 8px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        .sidebar { background-color: #0f172a; border-right: 1px solid #1e293b; }
+        .sidebar-right { background-color: #0f172a; border-left: 1px solid #1e293b; }
+
+        .component-card {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            transition: all 0.2s ease;
+        }
+
+        .component-card:hover {
+            background-color: #334155;
+            border-color: #475569;
+            transform: translateY(-2px);
+        }
+
+        .btn-primary {
+            background-color: #3b82f6;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            background-color: #2563eb;
+        }
+
+        .color-picker-wrapper {
+            position: relative;
+        }
+
+        input[type="color"] {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .layers-tree {
+            background-color: #1e293b;
+            border-radius: 6px;
+            padding: 8px;
+            font-size: 12px;
+        }
+
+        .layer-item {
+            padding: 6px 8px;
+            margin: 2px 0;
+            background-color: #0f172a;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 2px solid transparent;
+        }
+
+        .layer-item:hover {
+            background-color: #334155;
+        }
+
+        .layer-item.active {
+            background-color: #3b82f6;
+            color: white;
+            border-left-color: white;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 24px;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            color: #e2e8f0;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #10b981;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 6px;
+            z-index: 999;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .scrollbar-thin::-webkit-scrollbar { width: 6px; }
+        .scrollbar-thin::-webkit-scrollbar-track { background: #0f172a; }
+        .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100">
+
+    <!-- Header -->
+    <header class="bg-slate-800 border-b border-slate-700 h-16 flex items-center justify-between px-6 shadow-lg">
+        <div class="flex items-center gap-3">
+            <div class="text-2xl font-bold text-blue-500">
+                <i class="fas fa-wand-magic-sparkles"></i> WebFlow
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-1 mx-8">
+            <input type="text" id="projectName" class="bg-slate-700 border border-slate-600 rounded px-3 py-2 text-sm text-slate-100 flex-1 focus:outline-none focus:border-blue-500" placeholder="Mi Proyecto" value="Mi Proyecto">
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button onclick="app.undo()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded text-sm transition" title="Deshacer">
+                <i class="fas fa-undo"></i>
+            </button>
+            <button onclick="app.redo()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded text-sm transition" title="Rehacer">
+                <i class="fas fa-redo"></i>
+            </button>
+            <div class="w-px h-6 bg-slate-600 mx-2"></div>
+            <button onclick="app.previewMode()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded text-sm transition">
+                <i class="fas fa-eye"></i> Vista Previa
+            </button>
+            <button onclick="app.exportCode()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded text-sm transition">
+                <i class="fas fa-code"></i> Exportar
+            </button>
+            <button onclick="app.save()" class="bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded text-sm transition">
+                <i class="fas fa-save"></i> Guardar
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="flex h-[calc(100vh-64px)]">
+
+        <!-- Left Sidebar - Components -->
+        <div class="sidebar w-64 flex flex-col">
+            <div class="p-4 border-b border-slate-700">
+                <h3 class="text-sm font-semibold text-slate-300 mb-3">Componentes</h3>
+                <input type="text" id="searchComponents" placeholder="Buscar..." class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500">
+            </div>
+
+            <div class="component-list scrollbar-thin p-3 space-y-2">
+                <!-- Texto -->
+                <div class="space-y-2">
+                    <h4 class="text-xs font-semibold text-slate-400 px-2">TEXTO</h4>
+                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="h1">
+                        <i class="fas fa-heading text-blue-400 mb-1 block"></i> Título H1
+                    </div>
+                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="h2">
+                        <i class="fas fa-heading text-blue-400 mb-1 block"></i> Título H2
+                    </div>
+                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="p">
+                        <i class="fas fa-paragraph text-blue-400 mb-1 block"></i> Párrafo
+                    </div>
+                </div>
+
+                <!-- Elementos -->
+                <div class="space-y-2 pt-2">
+                    <h4 class="text-xs font-semibold text-slate-400 px-2">ELEMENTOS</h4>
+                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="button">
+                        <i class="fas fa-square text-blue-400 mb-1 block"></i> Botón
+                    </div>
+                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="image">
+                        <i class="fas fa-image text-blue-400 mb-1 block"></i> Imagen
+                    </div>
+                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="container">
+                        <i class="fas fa-box text-blue-400 mb-1 block"></i> Contenedor
+                    </div>
+                </div>
+
+                <!-- Layout -->
+                <div class="space-y-2 pt-2">
+                    <h4 class="text-xs font-semibold text-slate-400 px-2">LAYOUT</h4>
+                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="columns-2">
+                        <i class="fas fa-columns text-blue-400 mb-1 block"></i> 2 Columnas
+                    </div>
+                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="columns-3">
+                        <i class="fas fa-columns text-blue-400 mb-1 block"></i> 3 Columnas
+                    </div>
+                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="card">
+                        <i class="fas fa-rectangle-landscape text-blue-400 mb-1 block"></i> Tarjeta
+                    </div>
+                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="divider">
+                        <i class="fas fa-minus text-blue-400 mb-1 block"></i> Divisor
+                    </div>
+                </div>
+
+                <!-- Formularios -->
+                <div class="space-y-2 pt-2">
+                    <h4 class="text-xs font-semibold text-slate-400 px-2">FORMULARIOS</h4>
+                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="input">
+                        <i class="fas fa-keyboard text-blue-400 mb-1 block"></i> Input
+                    </div>
+                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="textarea">
+                        <i class="fas fa-list text-blue-400 mb-1 block"></i> Textarea
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Canvas Area -->
+        <div class="flex-1 flex flex-col bg-slate-900">
+            <!-- Responsive Bar -->
+            <div class="bg-slate-800 border-b border-slate-700 h-12 flex items-center px-6 gap-3">
+                <span class="text-xs text-slate-400">Vista:</span>
+                <button onclick="app.setResponsive('desktop')" class="responsive-btn px-3 py-1 rounded text-xs bg-blue-600 text-white" data-device="desktop">
+                    <i class="fas fa-desktop"></i> Desktop
+                </button>
+                <button onclick="app.setResponsive('tablet')" class="responsive-btn px-3 py-1 rounded text-xs bg-slate-700 text-slate-300 hover:bg-slate-600" data-device="tablet">
+                    <i class="fas fa-tablet"></i> Tablet
+                </button>
+                <button onclick="app.setResponsive('mobile')" class="responsive-btn px-3 py-1 rounded text-xs bg-slate-700 text-slate-300 hover:bg-slate-600" data-device="mobile">
+                    <i class="fas fa-mobile"></i> Mobile
+                </button>
+                <div class="flex-1"></div>
+                <span id="responsiveSize" class="text-xs text-slate-400"></span>
+            </div>
+
+            <!-- Canvas -->
+            <div class="canvas-wrapper flex-1 overflow-auto">
+                <div id="canvas" class="canvas" ondrop="app.handleDrop(event)" ondragover="app.handleDragOver(event)" ondragleave="app.handleDragLeave(event)"></div>
+            </div>
+        </div>
+
+        <!-- Right Sidebar - Properties -->
+        <div class="sidebar-right w-72 flex flex-col">
+            <div class="p-4 border-b border-slate-700">
+                <h3 class="text-sm font-semibold text-slate-300">Propiedades</h3>
+                <p id="selectedElementName" class="text-xs text-slate-500 mt-1">Selecciona un elemento</p>
+            </div>
+
+            <div id="propertiesPanel" class="properties-panel scrollbar-thin p-4 space-y-4">
+                <p class="text-xs text-slate-500 text-center py-8">Selecciona un elemento en el canvas para editar sus propiedades</p>
+            </div>
+
+            <!-- Layers -->
+            <div class="p-4 border-t border-slate-700">
+                <h3 class="text-sm font-semibold text-slate-300 mb-2">Capas</h3>
+                <div id="layersTree" class="layers-tree max-h-40 overflow-y-auto"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Preview Modal -->
+    <div id="previewModal" class="modal">
+        <div class="modal-content" style="width: 90%; max-width: 1200px; padding: 0;">
+            <div class="flex items-center justify-between p-6 border-b border-slate-700">
+                <h2 class="text-lg font-bold">Vista Previa</h2>
+                <button onclick="document.getElementById('previewModal').classList.remove('show')" class="text-slate-400 hover:text-slate-100">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </div>
+            <div id="previewContent" class="bg-white p-8" style="min-height: 400px;"></div>
+        </div>
+    </div>
+
+    <!-- Export Modal -->
+    <div id="exportModal" class="modal">
+        <div class="modal-content">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-bold">Exportar Código</h2>
+                <button onclick="document.getElementById('exportModal').classList.remove('show')" class="text-slate-400 hover:text-slate-100">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </div>
+            <textarea id="exportCode" class="w-full h-96 bg-slate-800 border border-slate-700 rounded p-3 text-xs text-slate-100 font-mono focus:outline-none focus:border-blue-500 resize-none"></textarea>
+            <div class="flex gap-2 mt-4">
+                <button onclick="app.copyToClipboard()" class="flex-1 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded text-sm transition">
+                    <i class="fas fa-copy"></i> Copiar al Portapapeles
+                </button>
+                <button onclick="app.downloadHTML()" class="flex-1 bg-green-600 hover:bg-green-700 px-4 py-2 rounded text-sm transition">
+                    <i class="fas fa-download"></i> Descargar HTML
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== APP CORE ====================
+        const app = {
+            // State
+            canvas: null,
+            elements: [],
+            selectedElement: null,
+            history: [],
+            historyIndex: -1,
+            currentResponsive: 'desktop',
+            draggedComponent: null,
+
+            // Initialize
+            init() {
+                this.canvas = document.getElementById('canvas');
+                this.setupEventListeners();
+                this.loadProject();
+                this.updateResponsiveSize();
+            },
+
+            // Event Listeners
+            setupEventListeners() {
+                // Drag and Drop
+                document.addEventListener('dragstart', (e) => this.handleDragStart(e));
+                document.addEventListener('dragend', (e) => this.handleDragEnd(e));
+
+                // Canvas Click
+                this.canvas.addEventListener('click', (e) => this.selectElement(e));
+
+                // Keyboard
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Delete' && this.selectedElement) this.deleteElement();
+                    if (e.ctrlKey && e.key === 'z') this.undo();
+                    if (e.ctrlKey && e.key === 'y') this.redo();
+                });
+
+                // Project Name
+                document.getElementById('projectName').addEventListener('change', () => this.save());
+
+                // Component Search
+                document.getElementById('searchComponents').addEventListener('input', (e) => this.filterComponents(e.target.value));
+            },
+
+            // Drag Start
+            handleDragStart(e) {
+                if (e.target.classList.contains('draggable-item') && e.target.hasAttribute('data-type')) {
+                    this.draggedComponent = e.target.getAttribute('data-type');
+                    e.dataTransfer.effectAllowed = 'copy';
+                    e.dataTransfer.setData('text/plain', this.draggedComponent);
+                }
+            },
+
+            handleDragEnd(e) {
+                this.draggedComponent = null;
+            },
+
+            // Canvas Drag Over
+            handleDragOver(e) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+                this.canvas.classList.add('drag-over');
+            },
+
+            handleDragLeave(e) {
+                if (e.target === this.canvas) {
+                    this.canvas.classList.remove('drag-over');
+                }
+            },
+
+            // Drop Handler
+            handleDrop(e) {
+                e.preventDefault();
+                this.canvas.classList.remove('drag-over');
+
+                const type = e.dataTransfer.getData('text/plain');
+                if (type) {
+                    const rect = this.canvas.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    this.addElement(type, { x, y });
+                }
+            },
+
+            // Add Element
+            addElement(type, position = {}) {
+                const element = this.createElementData(type);
+                element.position = position;
+                this.elements.push(element);
+                this.saveHistory();
+                this.renderCanvas();
+                this.selectElementById(element.id);
+            },
+
+            // Create Element Data
+            createElementData(type) {
+                const id = 'elem-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+                let element = {
+                    id,
+                    type,
+                    content: this.getDefaultContent(type),
+                    styles: this.getDefaultStyles(type),
+                    children: [],
+                    position: { x: 20, y: 20 }
+                };
+                return element;
+            },
+
+            // Default Content
+            getDefaultContent(type) {
+                const contents = {
+                    h1: 'Título Principal',
+                    h2: 'Subtítulo',
+                    h3: 'Encabezado',
+                    p: 'Haz clic para editar este párrafo. Añade tu propio contenido y personaliza el estilo.',
+                    button: 'Botón',
+                    image: 'https://via.placeholder.com/300x200?text=Imagen',
+                    input: '',
+                    textarea: '',
+                    container: '',
+                    card: '',
+                    'columns-2': '',
+                    'columns-3': '',
+                    divider: ''
+                };
+                return contents[type] || '';
+            },
+
+            // Default Styles
+            getDefaultStyles(type) {
+                return {
+                    fontSize: type.includes('h1') ? '32' : type.includes('h2') ? '24' : type.includes('h3') ? '20' : '16',
+                    color: '#1f2937',
+                    backgroundColor: type === 'container' ? '#f3f4f6' : type === 'card' ? '#ffffff' : 'transparent',
+                    padding: type === 'container' ? '16' : type === 'card' ? '16' : '0',
+                    margin: '8',
+                    textAlign: 'left',
+                    fontWeight: type.includes('h') ? '700' : '400',
+                    width: '100',
+                    widthUnit: '%',
+                    borderRadius: type === 'button' ? '6' : type === 'card' ? '8' : '0',
+                    border: type === 'card' ? '1px solid #e5e7eb' : 'none',
+                    opacity: '100'
+                };
+            },
+
+            // Render Canvas
+            renderCanvas() {
+                this.canvas.innerHTML = '';
+                this.elements.forEach(el => {
+                    this.canvas.appendChild(this.renderElement(el));
+                });
+                this.updateLayersTree();
+            },
+
+            // Render Individual Element
+            renderElement(element) {
+                let el;
+
+                switch(element.type) {
+                    case 'h1':
+                    case 'h2':
+                    case 'h3':
+                        el = document.createElement(element.type);
+                        el.textContent = element.content;
+                        break;
+                    case 'p':
+                        el = document.createElement('p');
+                        el.textContent = element.content;
+                        break;
+                    case 'button':
+                        el = document.createElement('button');
+                        el.textContent = element.content;
+                        break;
+                    case 'image':
+                        el = document.createElement('img');
+                        el.src = element.content;
+                        el.style.maxWidth = '100%';
+                        el.style.height = 'auto';
+                        el.alt = 'Imagen';
+                        break;
+                    case 'input':
+                        el = document.createElement('input');
+                        el.type = 'text';
+                        el.placeholder = element.content || 'Ingresa texto...';
+                        break;
+                    case 'textarea':
+                        el = document.createElement('textarea');
+                        el.placeholder = element.content || 'Ingresa texto...';
+                        el.rows = 4;
+                        break;
+                    case 'container':
+                        el = document.createElement('div');
+                        el.textContent = 'Contenedor';
+                        break;
+                    case 'card':
+                        el = document.createElement('div');
+                        el.textContent = 'Tarjeta';
+                        break;
+                    case 'columns-2':
+                        el = document.createElement('div');
+                        el.classList.add('grid', 'grid-cols-2', 'gap-4');
+                        el.innerHTML = '<div style="background: #f3f4f6; padding: 20px; border-radius: 8px;">Columna 1</div><div style="background: #f3f4f6; padding: 20px; border-radius: 8px;">Columna 2</div>';
+                        break;
+                    case 'columns-3':
+                        el = document.createElement('div');
+                        el.classList.add('grid', 'grid-cols-3', 'gap-4');
+                        el.innerHTML = '<div style="background: #f3f4f6; padding: 20px; border-radius: 8px;">Col 1</div><div style="background: #f3f4f6; padding: 20px; border-radius: 8px;">Col 2</div><div style="background: #f3f4f6; padding: 20px; border-radius: 8px;">Col 3</div>';
+                        break;
+                    case 'divider':
+                        el = document.createElement('hr');
+                        el.style.margin = '20px 0';
+                        el.style.borderColor = '#e5e7eb';
+                        break;
+                }
+
+                // Apply Styles
+                this.applyStyles(el, element.styles);
+
+                // Canvas Element Setup
+                el.classList.add('canvas-element');
+                el.setAttribute('data-id', element.id);
+                el.style.position = 'relative';
+
+                if (this.selectedElement && this.selectedElement.id === element.id) {
+                    el.classList.add('selected');
+                }
+
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.selectElementById(element.id);
+                });
+
+                return el;
+            },
+
+            // Apply Styles
+            applyStyles(el, styles) {
+                el.style.fontSize = styles.fontSize + 'px';
+                el.style.color = styles.color;
+                el.style.backgroundColor = styles.backgroundColor;
+                el.style.padding = styles.padding + 'px';
+                el.style.margin = styles.margin + 'px';
+                el.style.textAlign = styles.textAlign;
+                el.style.fontWeight = styles.fontWeight;
+                el.style.borderRadius = styles.borderRadius + 'px';
+                el.style.border = styles.border;
+                el.style.opacity = styles.opacity / 100;
+
+                if (styles.width) {
+                    el.style.width = styles.width + styles.widthUnit;
+                }
+
+                // Button specific
+                if (el.tagName === 'BUTTON') {
+                    el.classList.add('px-4', 'py-2', 'rounded', 'font-semibold', 'cursor-pointer', 'transition');
+                    el.style.backgroundColor = el.style.backgroundColor || '#3b82f6';
+                    el.style.color = '#ffffff';
+                }
+
+                // Input/Textarea
+                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                    el.style.width = '100%';
+                    el.style.padding = '8px 12px';
+                    el.style.border = '1px solid #d1d5db';
+                    el.style.borderRadius = '6px';
+                    el.style.fontSize = '14px';
+                }
+            },
+
+            // Select Element
+            selectElement(e) {
+                if (e.target === this.canvas) {
+                    this.selectedElement = null;
+                } else {
+                    const canvasElement = e.target.closest('.canvas-element');
+                    if (canvasElement) {
+                        const id = canvasElement.getAttribute('data-id');
+                        this.selectElementById(id);
+                    }
+                }
+                this.updatePropertiesPanel();
+                this.renderCanvas();
+            },
+
+            selectElementById(id) {
+                this.selectedElement = this.elements.find(el => el.id === id);
+                this.updatePropertiesPanel();
+                this.renderCanvas();
+            },
+
+            // Update Properties Panel
+            updatePropertiesPanel() {
+                const panel = document.getElementById('propertiesPanel');
+                const nameEl = document.getElementById('selectedElementName');
+
+                if (!this.selectedElement) {
+                    panel.innerHTML = '<p class="text-xs text-slate-500 text-center py-8">Selecciona un elemento en el canvas para editar sus propiedades</p>';
+                    nameEl.textContent = 'Selecciona un elemento';
+                    return;
+                }
+
+                nameEl.textContent = this.getElementLabel(this.selectedElement.type);
+
+                let html = `
+                    <div class="space-y-4">
+                        <!-- Content -->
+                        ${['h1', 'h2', 'h3', 'p', 'button', 'input', 'textarea'].includes(this.selectedElement.type) ? `
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-2">Contenido</label>
+                                <textarea id="contentInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500 resize-none" rows="2">${this.selectedElement.content}</textarea>
+                            </div>
+                        ` : ''}
+
+                        ${this.selectedElement.type === 'image' ? `
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-2">URL de Imagen</label>
+                                <input type="text" id="imageInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500" value="${this.selectedElement.content}">
+                            </div>
+                        ` : ''}
+
+                        <!-- Text Styles -->
+                        <div class="border-t border-slate-700 pt-3">
+                            <h4 class="text-xs font-semibold text-slate-300 mb-2">Texto</h4>
+
+                            <div class="space-y-2">
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">Tamaño</label>
+                                    <input type="number" id="fontSizeInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500" value="${this.selectedElement.styles.fontSize}" min="8" max="72">
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-xs text-slate-400 mb-1">Color</label>
+                                        <div class="flex items-center gap-2">
+                                            <input type="color" id="colorInput" class="bg-slate-700 border border-slate-600" value="${this.rgbToHex(this.selectedElement.styles.color)}">
+                                            <span class="text-xs text-slate-400" id="colorValue">${this.selectedElement.styles.color}</span>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-xs text-slate-400 mb-1">Fondo</label>
+                                        <div class="flex items-center gap-2">
+                                            <input type="color" id="bgColorInput" class="bg-slate-700 border border-slate-600" value="${this.rgbToHex(this.selectedElement.styles.backgroundColor)}">
+                                            <span class="text-xs text-slate-400" id="bgColorValue">${this.selectedElement.styles.backgroundColor}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button onclick="app.toggleFontWeight()" class="bg-slate-700 hover:bg-slate-600 px-2 py-1 rounded text-xs transition ${this.selectedElement.styles.fontWeight === '700' ? 'bg-blue-600' : ''}">
+                                        <i class="fas fa-bold"></i> Bold
+                                    </button>
+                                    <select id="alignInput" class="bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500">
+                                        <option value="left">← Izquierda</option>
+                                        <option value="center">↔ Centro</option>
+                                        <option value="right">Derecha →</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Spacing & Size -->
+                        <div class="border-t border-slate-700 pt-3">
+                            <h4 class="text-xs font-semibold text-slate-300 mb-2">Espaciado</h4>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">Padding</label>
+                                    <input type="number" id="paddingInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500" value="${this.selectedElement.styles.padding}">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">Margin</label>
+                                    <input type="number" id="marginInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500" value="${this.selectedElement.styles.margin}">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-2 mt-2">
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">Ancho</label>
+                                    <input type="number" id="widthInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500" value="${this.selectedElement.styles.width}">
+                                </div>
+                                <div>
+                                    <select id="widthUnitInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500">
+                                        <option value="%">%</option>
+                                        <option value="px">px</option>
+                                        <option value="auto">auto</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">Opacidad</label>
+                                    <input type="range" id="opacityInput" class="w-full" value="${this.selectedElement.styles.opacity}" min="0" max="100">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Borders & Radius -->
+                        <div class="border-t border-slate-700 pt-3">
+                            <h4 class="text-xs font-semibold text-slate-300 mb-2">Bordes</h4>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">Radio</label>
+                                    <input type="number" id="radiusInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500" value="${this.selectedElement.styles.borderRadius}" min="0">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">Borde</label>
+                                    <input type="text" id="borderInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500" value="${this.selectedElement.styles.border}" placeholder="1px solid #ccc">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="border-t border-slate-700 pt-3">
+                            <button onclick="app.deleteElement()" class="w-full bg-red-600 hover:bg-red-700 px-3 py-2 rounded text-xs transition text-white">
+                                <i class="fas fa-trash"></i> Eliminar
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                panel.innerHTML = html;
+                this.setupPropertyListeners();
+            },
+
+            // Setup Property Listeners
+            setupPropertyListeners() {
+                const el = this.selectedElement;
+                if (!el) return;
+
+                // Content changes
+                if (document.getElementById('contentInput')) {
+                    document.getElementById('contentInput').addEventListener('input', (e) => {
+                        el.content = e.target.value;
+                        this.saveHistory();
+                        this.renderCanvas();
+                    });
+                }
+
+                if (document.getElementById('imageInput')) {
+                    document.getElementById('imageInput').addEventListener('input', (e) => {
+                        el.content = e.target.value;
+                        this.renderCanvas();
+                    });
+                }
+
+                // Font size
+                if (document.getElementById('fontSizeInput')) {
+                    document.getElementById('fontSizeInput').addEventListener('input', (e) => {
+                        el.styles.fontSize = e.target.value;
+                        this.renderCanvas();
+                    });
+                }
+
+                // Color
+                if (document.getElementById('colorInput')) {
+                    document.getElementById('colorInput').addEventListener('input', (e) => {
+                        const rgb = this.hexToRgb(e.target.value);
+                        el.styles.color = rgb;
+                        document.getElementById('colorValue').textContent = rgb;
+                        this.renderCanvas();
+                    });
+                }
+
+                // Background Color
+                if (document.getElementById('bgColorInput')) {
+                    document.getElementById('bgColorInput').addEventListener('input', (e) => {
+                        const rgb = this.hexToRgb(e.target.value);
+                        el.styles.backgroundColor = rgb;
+                        document.getElementById('bgColorValue').textContent = rgb;
+                        this.renderCanvas();
+                    });
+                }
+
+                // Text Align
+                if (document.getElementById('alignInput')) {
+                    document.getElementById('alignInput').value = el.styles.textAlign;
+                    document.getElementById('alignInput').addEventListener('change', (e) => {
+                        el.styles.textAlign = e.target.value;
+                        this.renderCanvas();
+                    });
+                }
+
+                // Spacing
+                if (document.getElementById('paddingInput')) {
+                    document.getElementById('paddingInput').addEventListener('input', (e) => {
+                        el.styles.padding = e.target.value;
+                        this.renderCanvas();
+                    });
+                }
+
+                if (document.getElementById('marginInput')) {
+                    document.getElementById('marginInput').addEventListener('input', (e) => {
+                        el.styles.margin = e.target.value;
+                        this.renderCanvas();
+                    });
+                }
+
+                // Width
+                if (document.getElementById('widthInput')) {
+                    document.getElementById('widthInput').addEventListener('input', (e) => {
+                        el.styles.width = e.target.value;
+                        this.renderCanvas();
+                    });
+                }
+
+                if (document.getElementById('widthUnitInput')) {
+                    document.getElementById('widthUnitInput').value = el.styles.widthUnit;
+                    document.getElementById('widthUnitInput').addEventListener('change', (e) => {
+                        el.styles.widthUnit = e.target.value;
+                        this.renderCanvas();
+                    });
+                }
+
+                // Opacity
+                if (document.getElementById('opacityInput')) {
+                    document.getElementById('opacityInput').addEventListener('input', (e) => {
+                        el.styles.opacity = e.target.value;
+                        this.renderCanvas();
+                    });
+                }
+
+                // Border Radius
+                if (document.getElementById('radiusInput')) {
+                    document.getElementById('radiusInput').addEventListener('input', (e) => {
+                        el.styles.borderRadius = e.target.value;
+                        this.renderCanvas();
+                    });
+                }
+
+                // Border
+                if (document.getElementById('borderInput')) {
+                    document.getElementById('borderInput').addEventListener('input', (e) => {
+                        el.styles.border = e.target.value;
+                        this.renderCanvas();
+                    });
+                }
+            },
+
+            // Helper Methods
+            getElementLabel(type) {
+                const labels = {
+                    h1: 'Título H1', h2: 'Título H2', h3: 'Título H3',
+                    p: 'Párrafo', button: 'Botón', image: 'Imagen',
+                    input: 'Input', textarea: 'Textarea', container: 'Contenedor',
+                    card: 'Tarjeta', 'columns-2': '2 Columnas', 'columns-3': '3 Columnas',
+                    divider: 'Divisor'
+                };
+                return labels[type] || type;
+            },
+
+            rgbToHex(rgb) {
+                if (!rgb || rgb === 'transparent') return '#ffffff';
+                const match = rgb.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
+                if (!match) return rgb;
+                const hex = (x) => ("0" + parseInt(x).toString(16)).slice(-2);
+                return "#" + hex(match[1]) + hex(match[2]) + hex(match[3]);
+            },
+
+            hexToRgb(hex) {
+                const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+                if (!result) return hex;
+                return "rgb(" + parseInt(result[1], 16) + ", " + parseInt(result[2], 16) + ", " + parseInt(result[3], 16) + ")";
+            },
+
+            toggleFontWeight() {
+                const el = this.selectedElement;
+                el.styles.fontWeight = el.styles.fontWeight === '700' ? '400' : '700';
+                this.saveHistory();
+                this.updatePropertiesPanel();
+                this.renderCanvas();
+            },
+
+            deleteElement() {
+                if (!this.selectedElement) return;
+                this.elements = this.elements.filter(el => el.id !== this.selectedElement.id);
+                this.selectedElement = null;
+                this.saveHistory();
+                this.renderCanvas();
+                this.updatePropertiesPanel();
+            },
+
+            // History Management
+            saveHistory() {
+                this.history = this.history.slice(0, this.historyIndex + 1);
+                this.history.push(JSON.parse(JSON.stringify(this.elements)));
+                this.historyIndex++;
+            },
+
+            undo() {
+                if (this.historyIndex > 0) {
+                    this.historyIndex--;
+                    this.elements = JSON.parse(JSON.stringify(this.history[this.historyIndex]));
+                    this.selectedElement = null;
+                    this.renderCanvas();
+                    this.updatePropertiesPanel();
+                }
+            },
+
+            redo() {
+                if (this.historyIndex < this.history.length - 1) {
+                    this.historyIndex++;
+                    this.elements = JSON.parse(JSON.stringify(this.history[this.historyIndex]));
+                    this.selectedElement = null;
+                    this.renderCanvas();
+                    this.updatePropertiesPanel();
+                }
+            },
+
+            // Responsive
+            setResponsive(device) {
+                this.currentResponsive = device;
+                document.querySelectorAll('.responsive-btn').forEach(btn => btn.classList.remove('bg-blue-600'));
+                document.querySelector(`[data-device="${device}"]`).classList.add('bg-blue-600');
+
+                const canvasWrapper = document.querySelector('.canvas-wrapper');
+                const canvas = this.canvas;
+
+                const widths = {
+                    desktop: '100%',
+                    tablet: '768px',
+                    mobile: '375px'
+                };
+
+                canvas.style.maxWidth = widths[device];
+                canvasWrapper.style.justifyContent = device === 'desktop' ? 'flex-start' : 'center';
+
+                this.updateResponsiveSize();
+            },
+
+            updateResponsiveSize() {
+                const sizes = {
+                    desktop: '1920 x 1080',
+                    tablet: '768 x 1024',
+                    mobile: '375 x 812'
+                };
+                document.getElementById('responsiveSize').textContent = sizes[this.currentResponsive];
+            },
+
+            // Preview Mode
+            previewMode() {
+                const previewContent = document.getElementById('previewContent');
+                previewContent.innerHTML = this.canvas.innerHTML;
+                document.getElementById('previewModal').classList.add('show');
+            },
+
+            // Export Code
+            exportCode() {
+                const html = this.generateHTML();
+                document.getElementById('exportCode').value = html;
+                document.getElementById('exportModal').classList.add('show');
+            },
+
+            generateHTML() {
+                const canvasHTML = this.canvas.innerHTML;
+                const projectName = document.getElementById('projectName').value || 'Mi Proyecto';
+
+                return `<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${projectName}</title>
+    <script src="https://cdn.tailwindcss.com"><\/script>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    </style>
+</head>
+<body class="bg-white">
+    <div class="container mx-auto p-6">
+        ${canvasHTML}
+    </div>
+</body>
+</html>`;
+            },
+
+            copyToClipboard() {
+                const code = document.getElementById('exportCode');
+                code.select();
+                document.execCommand('copy');
+                this.showToast('¡Código copiado al portapapeles!');
+            },
+
+            downloadHTML() {
+                const html = document.getElementById('exportCode').value;
+                const blob = new Blob([html], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = (document.getElementById('projectName').value || 'proyecto') + '.html';
+                a.click();
+                URL.revokeObjectURL(url);
+                this.showToast('¡HTML descargado!');
+            },
+
+            // Save & Load
+            save() {
+                const project = {
+                    name: document.getElementById('projectName').value,
+                    elements: this.elements,
+                    timestamp: Date.now()
+                };
+                localStorage.setItem('webflow_project', JSON.stringify(project));
+                this.showToast('¡Proyecto guardado!');
+            },
+
+            loadProject() {
+                const saved = localStorage.getItem('webflow_project');
+                if (saved) {
+                    const project = JSON.parse(saved);
+                    document.getElementById('projectName').value = project.name;
+                    this.elements = project.elements;
+                    this.history.push(JSON.parse(JSON.stringify(this.elements)));
+                    this.historyIndex = 0;
+                    this.renderCanvas();
+                }
+            },
+
+            showToast(message) {
+                const toast = document.createElement('div');
+                toast.className = 'toast';
+                toast.textContent = message;
+                document.body.appendChild(toast);
+                setTimeout(() => toast.remove(), 3000);
+            },
+
+            filterComponents(query) {
+                document.querySelectorAll('.component-card').forEach(card => {
+                    const text = card.textContent.toLowerCase();
+                    card.style.display = text.includes(query.toLowerCase()) ? 'block' : 'none';
+                });
+            },
+
+            updateLayersTree() {
+                const tree = document.getElementById('layersTree');
+                tree.innerHTML = '';
+
+                this.elements.forEach(el => {
+                    const layer = document.createElement('div');
+                    layer.className = 'layer-item';
+                    layer.textContent = this.getElementLabel(el.type);
+
+                    if (this.selectedElement && this.selectedElement.id === el.id) {
+                        layer.classList.add('active');
+                    }
+
+                    layer.addEventListener('click', () => this.selectElementById(el.id));
+                    tree.appendChild(layer);
+                });
+            }
+        };
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
