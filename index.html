@@ -3,1104 +3,1181 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WebFlow - Website Builder</title>
+    <title>Nexus - Soluciones Digitales del Futuro</title>
+    <meta name="description" content="Transformamos ideas en experiencias digitales extraordinarias. Diseño web, desarrollo, marketing digital y más.">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'sans': ['Inter', 'sans-serif'],
+                        'display': ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        'brand': {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            900: '#0c4a6e',
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.8s ease-out',
+                        'slide-up': 'slideUp 0.8s ease-out',
+                        'float': 'float 6s ease-in-out infinite',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(30px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        glow: {
+                            '0%': { boxShadow: '0 0 20px rgba(14, 165, 233, 0.5)' },
+                            '100%': { boxShadow: '0 0 40px rgba(14, 165, 233, 0.8)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
     <style>
-        * { box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        * { scroll-behavior: smooth; }
 
-        .draggable-item { cursor: grab; user-select: none; }
-        .draggable-item:active { cursor: grabbing; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0a0a;
+            color: #fff;
+            overflow-x: hidden;
+        }
 
-        .canvas-element {
+        h1, h2, h3, h4 {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #0ea5e9 0%, #8b5cf6 50%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #0ea5e9 0%, #8b5cf6 100%);
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .glow-blue {
+            box-shadow: 0 0 60px rgba(14, 165, 233, 0.3);
+        }
+
+        .grid-pattern {
+            background-image:
+                linear-gradient(rgba(14, 165, 233, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(14, 165, 233, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.5;
+            animation: float 8s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(30px, -30px) scale(1.1); }
+        }
+
+        .card-hover {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card-hover:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 60px rgba(14, 165, 233, 0.2);
+        }
+
+        .btn-gradient {
+            background: linear-gradient(135deg, #0ea5e9 0%, #8b5cf6 100%);
             position: relative;
-            outline: 2px solid transparent;
-            transition: outline 0.15s ease;
+            overflow: hidden;
+            transition: all 0.3s ease;
         }
 
-        .canvas-element.selected {
-            outline: 2px solid #3b82f6 !important;
-            outline-offset: 2px;
-        }
-
-        .canvas-element:hover:not(.selected) {
-            outline: 2px dashed #9ca3af;
-            outline-offset: 2px;
-        }
-
-        .drag-over {
-            outline: 2px dashed #10b981 !important;
-            outline-offset: -2px;
-            background-color: rgba(16, 185, 129, 0.05) !important;
-        }
-
-        .component-list { max-height: calc(100vh - 200px); overflow-y: auto; }
-        .properties-panel { max-height: calc(100vh - 200px); overflow-y: auto; }
-
-        .canvas-wrapper {
-            background: linear-gradient(45deg, #1f2937 25%, transparent 25%, transparent 75%, #1f2937 75%, #1f2937),
-                        linear-gradient(45deg, #1f2937 25%, transparent 25%, transparent 75%, #1f2937 75%, #1f2937);
-            background-size: 20px 20px;
-            background-position: 0 0, 10px 10px;
-            background-color: #111827;
-        }
-
-        .canvas {
-            background-color: white;
-            min-height: 600px;
-            position: relative;
-            margin: 20px;
-            border-radius: 8px;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
-        }
-
-        .sidebar { background-color: #0f172a; border-right: 1px solid #1e293b; }
-        .sidebar-right { background-color: #0f172a; border-left: 1px solid #1e293b; }
-
-        .component-card {
-            background-color: #1e293b;
-            border: 1px solid #334155;
-            transition: all 0.2s ease;
-        }
-
-        .component-card:hover {
-            background-color: #334155;
-            border-color: #475569;
-            transform: translateY(-2px);
-        }
-
-        .btn-primary {
-            background-color: #3b82f6;
-            transition: all 0.2s ease;
-        }
-
-        .btn-primary:hover {
-            background-color: #2563eb;
-        }
-
-        .color-picker-wrapper {
-            position: relative;
-        }
-
-        input[type="color"] {
-            width: 40px;
-            height: 40px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-
-        .layers-tree {
-            background-color: #1e293b;
-            border-radius: 6px;
-            padding: 8px;
-            font-size: 12px;
-        }
-
-        .layer-item {
-            padding: 6px 8px;
-            margin: 2px 0;
-            background-color: #0f172a;
-            border-radius: 4px;
-            cursor: pointer;
-            transition: all 0.2s;
-            border-left: 2px solid transparent;
-        }
-
-        .layer-item:hover {
-            background-color: #334155;
-        }
-
-        .layer-item.active {
-            background-color: #3b82f6;
-            color: white;
-            border-left-color: white;
-        }
-
-        .modal {
-            display: none;
-            position: fixed;
+        .btn-gradient::before {
+            content: '';
+            position: absolute;
             top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+            transition: left 0.4s ease;
+        }
+
+        .btn-gradient:hover::before {
             left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.7);
-            z-index: 1000;
-            align-items: center;
-            justify-content: center;
         }
 
-        .modal.show {
+        .btn-gradient span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .nav-link {
+            position: relative;
+            transition: color 0.3s;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #0ea5e9, #8b5cf6);
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        .feature-icon {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(139, 92, 246, 0.2));
+            border: 1px solid rgba(14, 165, 233, 0.3);
+        }
+
+        .testimonial-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
+            backdrop-filter: blur(10px);
+        }
+
+        .pricing-card.featured {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.1), rgba(139, 92, 246, 0.1));
+            border: 1px solid rgba(14, 165, 233, 0.5);
+            transform: scale(1.05);
+        }
+
+        .stats-number {
+            background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease-out;
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .menu-mobile {
+            transform: translateX(100%);
+            transition: transform 0.4s ease;
+        }
+
+        .menu-mobile.open {
+            transform: translateX(0);
+        }
+
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #0284c7, #7c3aed);
+        }
+
+        .marquee {
             display: flex;
+            overflow: hidden;
+            user-select: none;
+            gap: 4rem;
         }
 
-        .modal-content {
-            background-color: #0f172a;
-            border: 1px solid #334155;
-            border-radius: 8px;
-            padding: 24px;
-            max-width: 600px;
-            max-height: 80vh;
-            overflow-y: auto;
-            color: #e2e8f0;
+        .marquee-content {
+            display: flex;
+            gap: 4rem;
+            animation: scroll 30s linear infinite;
         }
 
-        .toast {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            background-color: #10b981;
-            color: white;
-            padding: 12px 20px;
-            border-radius: 6px;
-            z-index: 999;
-            animation: slideIn 0.3s ease;
+        @keyframes scroll {
+            from { transform: translateX(0); }
+            to { transform: translateX(-50%); }
         }
 
-        @keyframes slideIn {
-            from { transform: translateX(400px); opacity: 0; }
-            to { transform: translateX(0); opacity: 1; }
+        .pulse-ring {
+            position: absolute;
+            border: 2px solid rgba(14, 165, 233, 0.5);
+            border-radius: 50%;
+            animation: pulseRing 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
         }
 
-        .scrollbar-thin::-webkit-scrollbar { width: 6px; }
-        .scrollbar-thin::-webkit-scrollbar-track { background: #0f172a; }
-        .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
-        .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #475569; }
+        @keyframes pulseRing {
+            0% { transform: scale(0.8); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
     </style>
 </head>
-<body class="bg-slate-900 text-slate-100">
+<body>
 
-    <!-- Header -->
-    <header class="bg-slate-800 border-b border-slate-700 h-16 flex items-center justify-between px-6 shadow-lg">
-        <div class="flex items-center gap-3">
-            <div class="text-2xl font-bold text-blue-500">
-                <i class="fas fa-wand-magic-sparkles"></i> WebFlow
-            </div>
-        </div>
-
-        <div class="flex items-center gap-2 flex-1 mx-8">
-            <input type="text" id="projectName" class="bg-slate-700 border border-slate-600 rounded px-3 py-2 text-sm text-slate-100 flex-1 focus:outline-none focus:border-blue-500" placeholder="Mi Proyecto" value="Mi Proyecto">
-        </div>
-
-        <div class="flex items-center gap-2">
-            <button onclick="app.undo()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded text-sm transition" title="Deshacer">
-                <i class="fas fa-undo"></i>
-            </button>
-            <button onclick="app.redo()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded text-sm transition" title="Rehacer">
-                <i class="fas fa-redo"></i>
-            </button>
-            <div class="w-px h-6 bg-slate-600 mx-2"></div>
-            <button onclick="app.previewMode()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded text-sm transition">
-                <i class="fas fa-eye"></i> Vista Previa
-            </button>
-            <button onclick="app.exportCode()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded text-sm transition">
-                <i class="fas fa-code"></i> Exportar
-            </button>
-            <button onclick="app.save()" class="bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded text-sm transition">
-                <i class="fas fa-save"></i> Guardar
-            </button>
-        </div>
-    </header>
-
-    <!-- Main Content -->
-    <div class="flex h-[calc(100vh-64px)]">
-
-        <!-- Left Sidebar - Components -->
-        <div class="sidebar w-64 flex flex-col">
-            <div class="p-4 border-b border-slate-700">
-                <h3 class="text-sm font-semibold text-slate-300 mb-3">Componentes</h3>
-                <input type="text" id="searchComponents" placeholder="Buscar..." class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500">
-            </div>
-
-            <div class="component-list scrollbar-thin p-3 space-y-2">
-                <!-- Texto -->
-                <div class="space-y-2">
-                    <h4 class="text-xs font-semibold text-slate-400 px-2">TEXTO</h4>
-                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="h1">
-                        <i class="fas fa-heading text-blue-400 mb-1 block"></i> Título H1
-                    </div>
-                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="h2">
-                        <i class="fas fa-heading text-blue-400 mb-1 block"></i> Título H2
-                    </div>
-                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="p">
-                        <i class="fas fa-paragraph text-blue-400 mb-1 block"></i> Párrafo
-                    </div>
-                </div>
-
-                <!-- Elementos -->
-                <div class="space-y-2 pt-2">
-                    <h4 class="text-xs font-semibold text-slate-400 px-2">ELEMENTOS</h4>
-                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="button">
-                        <i class="fas fa-square text-blue-400 mb-1 block"></i> Botón
-                    </div>
-                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="image">
-                        <i class="fas fa-image text-blue-400 mb-1 block"></i> Imagen
-                    </div>
-                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="container">
-                        <i class="fas fa-box text-blue-400 mb-1 block"></i> Contenedor
-                    </div>
-                </div>
-
-                <!-- Layout -->
-                <div class="space-y-2 pt-2">
-                    <h4 class="text-xs font-semibold text-slate-400 px-2">LAYOUT</h4>
-                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="columns-2">
-                        <i class="fas fa-columns text-blue-400 mb-1 block"></i> 2 Columnas
-                    </div>
-                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="columns-3">
-                        <i class="fas fa-columns text-blue-400 mb-1 block"></i> 3 Columnas
-                    </div>
-                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="card">
-                        <i class="fas fa-rectangle-landscape text-blue-400 mb-1 block"></i> Tarjeta
-                    </div>
-                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="divider">
-                        <i class="fas fa-minus text-blue-400 mb-1 block"></i> Divisor
-                    </div>
-                </div>
-
-                <!-- Formularios -->
-                <div class="space-y-2 pt-2">
-                    <h4 class="text-xs font-semibold text-slate-400 px-2">FORMULARIOS</h4>
-                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="input">
-                        <i class="fas fa-keyboard text-blue-400 mb-1 block"></i> Input
-                    </div>
-                    <div class="component-card draggable-item p-3 rounded cursor-grab text-xs text-center text-slate-100" draggable="true" data-type="textarea">
-                        <i class="fas fa-list text-blue-400 mb-1 block"></i> Textarea
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Canvas Area -->
-        <div class="flex-1 flex flex-col bg-slate-900">
-            <!-- Responsive Bar -->
-            <div class="bg-slate-800 border-b border-slate-700 h-12 flex items-center px-6 gap-3">
-                <span class="text-xs text-slate-400">Vista:</span>
-                <button onclick="app.setResponsive('desktop')" class="responsive-btn px-3 py-1 rounded text-xs bg-blue-600 text-white" data-device="desktop">
-                    <i class="fas fa-desktop"></i> Desktop
-                </button>
-                <button onclick="app.setResponsive('tablet')" class="responsive-btn px-3 py-1 rounded text-xs bg-slate-700 text-slate-300 hover:bg-slate-600" data-device="tablet">
-                    <i class="fas fa-tablet"></i> Tablet
-                </button>
-                <button onclick="app.setResponsive('mobile')" class="responsive-btn px-3 py-1 rounded text-xs bg-slate-700 text-slate-300 hover:bg-slate-600" data-device="mobile">
-                    <i class="fas fa-mobile"></i> Mobile
-                </button>
-                <div class="flex-1"></div>
-                <span id="responsiveSize" class="text-xs text-slate-400"></span>
-            </div>
-
-            <!-- Canvas -->
-            <div class="canvas-wrapper flex-1 overflow-auto">
-                <div id="canvas" class="canvas" ondrop="app.handleDrop(event)" ondragover="app.handleDragOver(event)" ondragleave="app.handleDragLeave(event)"></div>
-            </div>
-        </div>
-
-        <!-- Right Sidebar - Properties -->
-        <div class="sidebar-right w-72 flex flex-col">
-            <div class="p-4 border-b border-slate-700">
-                <h3 class="text-sm font-semibold text-slate-300">Propiedades</h3>
-                <p id="selectedElementName" class="text-xs text-slate-500 mt-1">Selecciona un elemento</p>
-            </div>
-
-            <div id="propertiesPanel" class="properties-panel scrollbar-thin p-4 space-y-4">
-                <p class="text-xs text-slate-500 text-center py-8">Selecciona un elemento en el canvas para editar sus propiedades</p>
-            </div>
-
-            <!-- Layers -->
-            <div class="p-4 border-t border-slate-700">
-                <h3 class="text-sm font-semibold text-slate-300 mb-2">Capas</h3>
-                <div id="layersTree" class="layers-tree max-h-40 overflow-y-auto"></div>
-            </div>
-        </div>
+    <!-- Animated Background Blobs -->
+    <div class="fixed top-0 left-0 w-full h-full pointer-events-none overflow-hidden -z-10">
+        <div class="blob bg-blue-500" style="width: 500px; height: 500px; top: -100px; left: -100px;"></div>
+        <div class="blob bg-purple-500" style="width: 400px; height: 400px; top: 50%; right: -100px; animation-delay: 2s;"></div>
+        <div class="blob bg-pink-500" style="width: 300px; height: 300px; bottom: 0; left: 30%; animation-delay: 4s;"></div>
     </div>
 
-    <!-- Preview Modal -->
-    <div id="previewModal" class="modal">
-        <div class="modal-content" style="width: 90%; max-width: 1200px; padding: 0;">
-            <div class="flex items-center justify-between p-6 border-b border-slate-700">
-                <h2 class="text-lg font-bold">Vista Previa</h2>
-                <button onclick="document.getElementById('previewModal').classList.remove('show')" class="text-slate-400 hover:text-slate-100">
-                    <i class="fas fa-times text-2xl"></i>
-                </button>
-            </div>
-            <div id="previewContent" class="bg-white p-8" style="min-height: 400px;"></div>
-        </div>
-    </div>
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 glass">
+        <div class="container mx-auto px-6 py-4 flex items-center justify-between">
+            <a href="#" class="flex items-center gap-2 text-2xl font-bold">
+                <div class="w-10 h-10 gradient-bg rounded-lg flex items-center justify-center">
+                    <i class="fas fa-bolt text-white"></i>
+                </div>
+                <span class="gradient-text">Nexus</span>
+            </a>
 
-    <!-- Export Modal -->
-    <div id="exportModal" class="modal">
-        <div class="modal-content">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-lg font-bold">Exportar Código</h2>
-                <button onclick="document.getElementById('exportModal').classList.remove('show')" class="text-slate-400 hover:text-slate-100">
-                    <i class="fas fa-times text-2xl"></i>
+            <div class="hidden md:flex items-center gap-8">
+                <a href="#inicio" class="nav-link text-sm font-medium">Inicio</a>
+                <a href="#servicios" class="nav-link text-sm font-medium">Servicios</a>
+                <a href="#caracteristicas" class="nav-link text-sm font-medium">Características</a>
+                <a href="#precios" class="nav-link text-sm font-medium">Precios</a>
+                <a href="#testimonios" class="nav-link text-sm font-medium">Testimonios</a>
+                <a href="#contacto" class="nav-link text-sm font-medium">Contacto</a>
+            </div>
+
+            <div class="hidden md:flex items-center gap-3">
+                <button class="text-sm font-medium hover:text-blue-400 transition">Iniciar Sesión</button>
+                <button class="btn-gradient px-5 py-2 rounded-full text-sm font-semibold text-white">
+                    <span>Empezar Ahora</span>
                 </button>
             </div>
-            <textarea id="exportCode" class="w-full h-96 bg-slate-800 border border-slate-700 rounded p-3 text-xs text-slate-100 font-mono focus:outline-none focus:border-blue-500 resize-none"></textarea>
-            <div class="flex gap-2 mt-4">
-                <button onclick="app.copyToClipboard()" class="flex-1 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded text-sm transition">
-                    <i class="fas fa-copy"></i> Copiar al Portapapeles
-                </button>
-                <button onclick="app.downloadHTML()" class="flex-1 bg-green-600 hover:bg-green-700 px-4 py-2 rounded text-sm transition">
-                    <i class="fas fa-download"></i> Descargar HTML
+
+            <button class="md:hidden text-2xl" onclick="toggleMenu()">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div id="mobileMenu" class="menu-mobile fixed top-0 right-0 w-80 h-screen bg-gray-900 p-8 md:hidden">
+            <button class="absolute top-6 right-6 text-2xl" onclick="toggleMenu()">
+                <i class="fas fa-times"></i>
+            </button>
+            <div class="flex flex-col gap-6 mt-12">
+                <a href="#inicio" onclick="toggleMenu()" class="text-lg font-medium">Inicio</a>
+                <a href="#servicios" onclick="toggleMenu()" class="text-lg font-medium">Servicios</a>
+                <a href="#caracteristicas" onclick="toggleMenu()" class="text-lg font-medium">Características</a>
+                <a href="#precios" onclick="toggleMenu()" class="text-lg font-medium">Precios</a>
+                <a href="#testimonios" onclick="toggleMenu()" class="text-lg font-medium">Testimonios</a>
+                <a href="#contacto" onclick="toggleMenu()" class="text-lg font-medium">Contacto</a>
+                <button class="btn-gradient px-5 py-3 rounded-full text-sm font-semibold text-white mt-4">
+                    <span>Empezar Ahora</span>
                 </button>
             </div>
         </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="inicio" class="relative min-h-screen flex items-center pt-24 pb-12 overflow-hidden">
+        <div class="absolute inset-0 grid-pattern opacity-30"></div>
+
+        <div class="container mx-auto px-6 relative z-10">
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <div class="space-y-6 animate-slide-up">
+                    <div class="inline-flex items-center gap-2 glass rounded-full px-4 py-2 text-sm">
+                        <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+                        <span class="text-gray-300">Nuevo: Plataforma 2.0 disponible</span>
+                    </div>
+
+                    <h1 class="text-5xl md:text-7xl font-bold leading-tight">
+                        Transforma tu
+                        <span class="gradient-text">visión digital</span>
+                        en realidad
+                    </h1>
+
+                    <p class="text-xl text-gray-400 max-w-lg">
+                        Construimos experiencias digitales extraordinarias con tecnología de vanguardia. Diseño, desarrollo y marketing en un solo lugar.
+                    </p>
+
+                    <div class="flex flex-wrap gap-4">
+                        <button class="btn-gradient px-8 py-4 rounded-full font-semibold text-white">
+                            <span>Comenzar Gratis <i class="fas fa-arrow-right ml-2"></i></span>
+                        </button>
+                        <button class="glass px-8 py-4 rounded-full font-semibold hover:bg-white/10 transition">
+                            <i class="fas fa-play mr-2"></i> Ver Demo
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-6 pt-4">
+                        <div class="flex -space-x-3">
+                            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 border-2 border-gray-900"></div>
+                            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-pink-400 to-orange-500 border-2 border-gray-900"></div>
+                            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-green-400 to-blue-500 border-2 border-gray-900"></div>
+                            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-pink-500 border-2 border-gray-900"></div>
+                        </div>
+                        <div>
+                            <div class="flex text-yellow-400 text-sm">
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                            </div>
+                            <p class="text-sm text-gray-400">+10,000 clientes satisfechos</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="relative animate-fade-in">
+                    <div class="relative">
+                        <!-- Main Card -->
+                        <div class="glass rounded-3xl p-8 glow-blue animate-float">
+                            <div class="flex items-center justify-between mb-6">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-12 h-12 gradient-bg rounded-xl flex items-center justify-center">
+                                        <i class="fas fa-chart-line text-white text-xl"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold">Analytics Pro</h3>
+                                        <p class="text-xs text-gray-400">Tiempo real</p>
+                                    </div>
+                                </div>
+                                <span class="text-green-400 text-sm font-semibold">+24.5%</span>
+                            </div>
+
+                            <div class="space-y-4">
+                                <div>
+                                    <div class="flex justify-between text-sm mb-2">
+                                        <span class="text-gray-400">Visitantes</span>
+                                        <span class="font-bold">142,830</span>
+                                    </div>
+                                    <div class="h-2 bg-gray-800 rounded-full overflow-hidden">
+                                        <div class="h-full gradient-bg rounded-full" style="width: 85%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-sm mb-2">
+                                        <span class="text-gray-400">Conversiones</span>
+                                        <span class="font-bold">8,452</span>
+                                    </div>
+                                    <div class="h-2 bg-gray-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-gradient-to-r from-purple-500 to-pink-500 rounded-full" style="width: 65%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-sm mb-2">
+                                        <span class="text-gray-400">Engagement</span>
+                                        <span class="font-bold">94.2%</span>
+                                    </div>
+                                    <div class="h-2 bg-gray-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-gradient-to-r from-green-400 to-blue-500 rounded-full" style="width: 94%"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-3 mt-6 pt-6 border-t border-gray-800">
+                                <div class="text-center">
+                                    <p class="text-2xl font-bold gradient-text">2.4M</p>
+                                    <p class="text-xs text-gray-400">Vistas</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-2xl font-bold gradient-text">38K</p>
+                                    <p class="text-xs text-gray-400">Likes</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-2xl font-bold gradient-text">12K</p>
+                                    <p class="text-xs text-gray-400">Shares</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Floating Badges -->
+                        <div class="absolute -top-4 -right-4 glass rounded-2xl p-4 animate-float" style="animation-delay: 1s;">
+                            <i class="fas fa-rocket text-2xl gradient-text"></i>
+                            <p class="text-xs mt-1 font-semibold">Performance</p>
+                        </div>
+
+                        <div class="absolute -bottom-4 -left-4 glass rounded-2xl p-4 animate-float" style="animation-delay: 2s;">
+                            <i class="fas fa-shield-alt text-2xl text-green-400"></i>
+                            <p class="text-xs mt-1 font-semibold">Seguro</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Bar -->
+        <div class="absolute bottom-0 left-0 right-0 glass border-t border-white/10 py-6">
+            <div class="container mx-auto px-6">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+                    <div>
+                        <p class="text-3xl md:text-4xl font-bold stats-number">500+</p>
+                        <p class="text-sm text-gray-400">Proyectos</p>
+                    </div>
+                    <div>
+                        <p class="text-3xl md:text-4xl font-bold stats-number">10K+</p>
+                        <p class="text-sm text-gray-400">Clientes</p>
+                    </div>
+                    <div>
+                        <p class="text-3xl md:text-4xl font-bold stats-number">99%</p>
+                        <p class="text-sm text-gray-400">Satisfacción</p>
+                    </div>
+                    <div>
+                        <p class="text-3xl md:text-4xl font-bold stats-number">24/7</p>
+                        <p class="text-sm text-gray-400">Soporte</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Trusted By / Marquee -->
+    <section class="py-12 border-y border-white/10 overflow-hidden">
+        <p class="text-center text-sm text-gray-500 mb-6 uppercase tracking-widest">Empresas que confían en nosotros</p>
+        <div class="marquee">
+            <div class="marquee-content text-3xl text-gray-600 font-bold">
+                <span>Google</span>
+                <span>•</span>
+                <span>Microsoft</span>
+                <span>•</span>
+                <span>Amazon</span>
+                <span>•</span>
+                <span>Apple</span>
+                <span>•</span>
+                <span>Meta</span>
+                <span>•</span>
+                <span>Netflix</span>
+                <span>•</span>
+                <span>Tesla</span>
+                <span>•</span>
+                <span>Spotify</span>
+                <span>•</span>
+                <span>Google</span>
+                <span>•</span>
+                <span>Microsoft</span>
+                <span>•</span>
+                <span>Amazon</span>
+                <span>•</span>
+                <span>Apple</span>
+                <span>•</span>
+                <span>Meta</span>
+                <span>•</span>
+                <span>Netflix</span>
+                <span>•</span>
+                <span>Tesla</span>
+                <span>•</span>
+                <span>Spotify</span>
+                <span>•</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section id="servicios" class="py-24">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16 reveal">
+                <span class="text-sm font-semibold text-blue-400 uppercase tracking-widest">Nuestros Servicios</span>
+                <h2 class="text-4xl md:text-6xl font-bold mt-3 mb-4">
+                    Soluciones <span class="gradient-text">Completas</span>
+                </h2>
+                <p class="text-gray-400 max-w-2xl mx-auto">
+                    Ofrecemos un ecosistema completo de servicios digitales para impulsar tu negocio al siguiente nivel.
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="glass card-hover rounded-3xl p-8 reveal">
+                    <div class="feature-icon w-16 h-16 rounded-2xl flex items-center justify-center mb-6">
+                        <i class="fas fa-code text-2xl text-blue-400"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3">Desarrollo Web</h3>
+                    <p class="text-gray-400 mb-4">Creamos sitios web modernos, rápidos y optimizados con las últimas tecnologías.</p>
+                    <a href="#" class="text-blue-400 font-semibold inline-flex items-center gap-2 hover:gap-3 transition-all">
+                        Saber más <i class="fas fa-arrow-right text-sm"></i>
+                    </a>
+                </div>
+
+                <div class="glass card-hover rounded-3xl p-8 reveal">
+                    <div class="feature-icon w-16 h-16 rounded-2xl flex items-center justify-center mb-6">
+                        <i class="fas fa-mobile-alt text-2xl text-purple-400"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3">Apps Móviles</h3>
+                    <p class="text-gray-400 mb-4">Aplicaciones nativas y multiplataforma para iOS y Android con UX excepcional.</p>
+                    <a href="#" class="text-purple-400 font-semibold inline-flex items-center gap-2 hover:gap-3 transition-all">
+                        Saber más <i class="fas fa-arrow-right text-sm"></i>
+                    </a>
+                </div>
+
+                <div class="glass card-hover rounded-3xl p-8 reveal">
+                    <div class="feature-icon w-16 h-16 rounded-2xl flex items-center justify-center mb-6">
+                        <i class="fas fa-paint-brush text-2xl text-pink-400"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3">Diseño UX/UI</h3>
+                    <p class="text-gray-400 mb-4">Interfaces intuitivas y atractivas que convierten visitantes en clientes.</p>
+                    <a href="#" class="text-pink-400 font-semibold inline-flex items-center gap-2 hover:gap-3 transition-all">
+                        Saber más <i class="fas fa-arrow-right text-sm"></i>
+                    </a>
+                </div>
+
+                <div class="glass card-hover rounded-3xl p-8 reveal">
+                    <div class="feature-icon w-16 h-16 rounded-2xl flex items-center justify-center mb-6">
+                        <i class="fas fa-bullhorn text-2xl text-green-400"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3">Marketing Digital</h3>
+                    <p class="text-gray-400 mb-4">SEO, SEM, redes sociales y campañas que generan resultados medibles.</p>
+                    <a href="#" class="text-green-400 font-semibold inline-flex items-center gap-2 hover:gap-3 transition-all">
+                        Saber más <i class="fas fa-arrow-right text-sm"></i>
+                    </a>
+                </div>
+
+                <div class="glass card-hover rounded-3xl p-8 reveal">
+                    <div class="feature-icon w-16 h-16 rounded-2xl flex items-center justify-center mb-6">
+                        <i class="fas fa-cloud text-2xl text-cyan-400"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3">Cloud & DevOps</h3>
+                    <p class="text-gray-400 mb-4">Infraestructura escalable en la nube con AWS, Azure y Google Cloud.</p>
+                    <a href="#" class="text-cyan-400 font-semibold inline-flex items-center gap-2 hover:gap-3 transition-all">
+                        Saber más <i class="fas fa-arrow-right text-sm"></i>
+                    </a>
+                </div>
+
+                <div class="glass card-hover rounded-3xl p-8 reveal">
+                    <div class="feature-icon w-16 h-16 rounded-2xl flex items-center justify-center mb-6">
+                        <i class="fas fa-robot text-2xl text-orange-400"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3">IA & Automatización</h3>
+                    <p class="text-gray-400 mb-4">Soluciones inteligentes con IA y automatización de procesos empresariales.</p>
+                    <a href="#" class="text-orange-400 font-semibold inline-flex items-center gap-2 hover:gap-3 transition-all">
+                        Saber más <i class="fas fa-arrow-right text-sm"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="caracteristicas" class="py-24 relative overflow-hidden">
+        <div class="container mx-auto px-6">
+            <div class="grid md:grid-cols-2 gap-16 items-center">
+                <div class="reveal">
+                    <span class="text-sm font-semibold text-purple-400 uppercase tracking-widest">¿Por qué Nexus?</span>
+                    <h2 class="text-4xl md:text-5xl font-bold mt-3 mb-6">
+                        Características que <span class="gradient-text">marcan la diferencia</span>
+                    </h2>
+                    <p class="text-gray-400 mb-8">
+                        Combinamos tecnología de punta, diseño excepcional y estrategias probadas para entregar resultados que superan las expectativas.
+                    </p>
+
+                    <div class="space-y-6">
+                        <div class="flex gap-4">
+                            <div class="feature-icon w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-bolt text-xl text-yellow-400"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-bold mb-1">Velocidad Extrema</h4>
+                                <p class="text-gray-400 text-sm">Cargas instantáneas con optimización de última generación.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <div class="feature-icon w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-lock text-xl text-green-400"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-bold mb-1">Seguridad de Nivel Enterprise</h4>
+                                <p class="text-gray-400 text-sm">Encriptación end-to-end y cumplimiento de normas internacionales.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <div class="feature-icon w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-infinity text-xl text-blue-400"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-bold mb-1">Escalabilidad Ilimitada</h4>
+                                <p class="text-gray-400 text-sm">Tu plataforma crece contigo, sin importar la demanda.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <div class="feature-icon w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-headset text-xl text-pink-400"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-bold mb-1">Soporte 24/7</h4>
+                                <p class="text-gray-400 text-sm">Equipo dedicado disponible siempre que lo necesites.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="relative reveal">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="space-y-4">
+                            <div class="glass rounded-2xl p-6 card-hover">
+                                <i class="fas fa-chart-pie text-3xl gradient-text mb-3"></i>
+                                <h4 class="font-bold mb-1">Analytics</h4>
+                                <p class="text-xs text-gray-400">Datos en tiempo real</p>
+                            </div>
+                            <div class="glass rounded-2xl p-6 card-hover">
+                                <i class="fas fa-users text-3xl text-purple-400 mb-3"></i>
+                                <h4 class="font-bold mb-1">Colaboración</h4>
+                                <p class="text-xs text-gray-400">Trabajo en equipo</p>
+                            </div>
+                            <div class="glass rounded-2xl p-6 card-hover">
+                                <i class="fas fa-cog text-3xl text-blue-400 mb-3"></i>
+                                <h4 class="font-bold mb-1">Customización</h4>
+                                <p class="text-xs text-gray-400">A tu medida</p>
+                            </div>
+                        </div>
+                        <div class="space-y-4 mt-8">
+                            <div class="glass rounded-2xl p-6 card-hover">
+                                <i class="fas fa-globe text-3xl text-green-400 mb-3"></i>
+                                <h4 class="font-bold mb-1">Global</h4>
+                                <p class="text-xs text-gray-400">Alcance mundial</p>
+                            </div>
+                            <div class="glass rounded-2xl p-6 card-hover">
+                                <i class="fas fa-magic text-3xl text-pink-400 mb-3"></i>
+                                <h4 class="font-bold mb-1">IA Integrada</h4>
+                                <p class="text-xs text-gray-400">Inteligencia automática</p>
+                            </div>
+                            <div class="glass rounded-2xl p-6 card-hover">
+                                <i class="fas fa-mobile text-3xl text-orange-400 mb-3"></i>
+                                <h4 class="font-bold mb-1">Responsive</h4>
+                                <p class="text-xs text-gray-400">Todos los dispositivos</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="precios" class="py-24">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16 reveal">
+                <span class="text-sm font-semibold text-pink-400 uppercase tracking-widest">Precios</span>
+                <h2 class="text-4xl md:text-6xl font-bold mt-3 mb-4">
+                    Planes para <span class="gradient-text">cada necesidad</span>
+                </h2>
+                <p class="text-gray-400 max-w-2xl mx-auto">
+                    Elige el plan perfecto para tu negocio. Cambia o cancela en cualquier momento.
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto">
+                <!-- Plan Básico -->
+                <div class="pricing-card glass rounded-3xl p-8 card-hover reveal">
+                    <h3 class="text-2xl font-bold mb-2">Starter</h3>
+                    <p class="text-gray-400 text-sm mb-6">Perfecto para empezar</p>
+                    <div class="mb-6">
+                        <span class="text-5xl font-bold">$29</span>
+                        <span class="text-gray-400">/mes</span>
+                    </div>
+                    <ul class="space-y-3 mb-8 text-sm">
+                        <li class="flex items-center gap-2">
+                            <i class="fas fa-check text-green-400"></i>
+                            <span>Hasta 5 proyectos</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i class="fas fa-check text-green-400"></i>
+                            <span>10GB de almacenamiento</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i class="fas fa-check text-green-400"></i>
+                            <span>Soporte por email</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i class="fas fa-check text-green-400"></i>
+                            <span>Analytics básicos</span>
+                        </li>
+                        <li class="flex items-center gap-2 text-gray-500">
+                            <i class="fas fa-times"></i>
+                            <span>API personalizada</span>
+                        </li>
+                    </ul>
+                    <button class="w-full glass rounded-full py-3 font-semibold hover:bg-white/10 transition">
+                        Comenzar
+                    </button>
+                </div>
+
+                <!-- Plan Pro (Featured) -->
+                <div class="pricing-card featured glass rounded-3xl p-8 card-hover relative reveal">
+                    <div class="absolute -top-4 left-1/2 transform -translate-x-1/2 btn-gradient px-4 py-1 rounded-full text-xs font-bold">
+                        <span>MÁS POPULAR</span>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-2">Professional</h3>
+                    <p class="text-gray-400 text-sm mb-6">Para equipos en crecimiento</p>
+                    <div class="mb-6">
+                        <span class="text-5xl font-bold gradient-text">$99</span>
+                        <span class="text-gray-400">/mes</span>
+                    </div>
+                    <ul class="space-y-3 mb-8 text-sm">
+                        <li class="flex items-center gap-2">
+                            <i class="fas fa-check text-green-400"></i>
+                            <span>Proyectos ilimitados</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i class="fas fa-check text-green-400"></i>
+                            <span>100GB de almacenamiento</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i class="fas fa-check text-green-400"></i>
+                            <span>Soporte prioritario 24/7</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i class="fas fa-check text-green-400"></i>
+                            <span>Analytics avanzados</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i class="fas fa-check text-green-400"></i>
+                            <span>API personalizada</span>
+                        </li>
+                    </ul>
+                    <button class="w-full btn-gradient rounded-full py-3 font-semibold text-white">
+                        <span>Comenzar</span>
+                    </button>
+                </div>
+
+                <!-- Plan Enterprise -->
+                <div class="pricing-card glass rounded-3xl p-8 card-hover reveal">
+                    <h3 class="text-2xl font-bold mb-2">Enterprise</h3>
+                    <p class="text-gray-400 text-sm mb-6">Soluciones a gran escala</p>
+                    <div class="mb-6">
+                        <span class="text-5xl font-bold">$299</span>
+                        <span class="text-gray-400">/mes</span>
+                    </div>
+                    <ul class="space-y-3 mb-8 text-sm">
+                        <li class="flex items-center gap-2">
+                            <i class="fas fa-check text-green-400"></i>
+                            <span>Todo lo de Professional</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i class="fas fa-check text-green-400"></i>
+                            <span>Almacenamiento ilimitado</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i class="fas fa-check text-green-400"></i>
+                            <span>Account Manager dedicado</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i class="fas fa-check text-green-400"></i>
+                            <span>SLA garantizado 99.9%</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i class="fas fa-check text-green-400"></i>
+                            <span>Integraciones a medida</span>
+                        </li>
+                    </ul>
+                    <button class="w-full glass rounded-full py-3 font-semibold hover:bg-white/10 transition">
+                        Contactar Ventas
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials Section -->
+    <section id="testimonios" class="py-24">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16 reveal">
+                <span class="text-sm font-semibold text-green-400 uppercase tracking-widest">Testimonios</span>
+                <h2 class="text-4xl md:text-6xl font-bold mt-3 mb-4">
+                    Historias de <span class="gradient-text">éxito</span>
+                </h2>
+                <p class="text-gray-400 max-w-2xl mx-auto">
+                    Descubre lo que dicen nuestros clientes sobre trabajar con nosotros.
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="testimonial-card rounded-3xl p-8 card-hover reveal">
+                    <div class="flex text-yellow-400 mb-4">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                    </div>
+                    <p class="text-gray-300 mb-6 leading-relaxed">
+                        "Nexus transformó completamente nuestro negocio. Su equipo profesional y su tecnología de vanguardia nos llevaron al siguiente nivel."
+                    </p>
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-400 to-purple-500"></div>
+                        <div>
+                            <h4 class="font-bold">María González</h4>
+                            <p class="text-sm text-gray-400">CEO, TechCorp</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="testimonial-card rounded-3xl p-8 card-hover reveal">
+                    <div class="flex text-yellow-400 mb-4">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                    </div>
+                    <p class="text-gray-300 mb-6 leading-relaxed">
+                        "El mejor equipo con el que hemos trabajado. Resultados increíbles, comunicación perfecta y soporte excepcional 24/7."
+                    </p>
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-pink-400 to-orange-500"></div>
+                        <div>
+                            <h4 class="font-bold">Carlos Mendoza</h4>
+                            <p class="text-sm text-gray-400">Director, Innovate Inc</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="testimonial-card rounded-3xl p-8 card-hover reveal">
+                    <div class="flex text-yellow-400 mb-4">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                    </div>
+                    <p class="text-gray-300 mb-6 leading-relaxed">
+                        "Aumentamos nuestras conversiones en un 250% en solo 3 meses. La inversión más rentable que hemos hecho."
+                    </p>
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-green-400 to-blue-500"></div>
+                        <div>
+                            <h4 class="font-bold">Ana Rodríguez</h4>
+                            <p class="text-sm text-gray-400">CMO, GrowthCo</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="py-24">
+        <div class="container mx-auto px-6">
+            <div class="relative glass rounded-3xl p-12 md:p-16 overflow-hidden reveal">
+                <div class="absolute inset-0 grid-pattern opacity-20"></div>
+                <div class="blob bg-blue-500" style="width: 300px; height: 300px; top: -50px; right: -50px;"></div>
+                <div class="blob bg-purple-500" style="width: 300px; height: 300px; bottom: -50px; left: -50px;"></div>
+
+                <div class="relative z-10 text-center max-w-3xl mx-auto">
+                    <h2 class="text-4xl md:text-6xl font-bold mb-6">
+                        ¿Listo para <span class="gradient-text">empezar</span>?
+                    </h2>
+                    <p class="text-xl text-gray-400 mb-8">
+                        Únete a miles de empresas que ya están transformando su futuro con Nexus.
+                    </p>
+                    <div class="flex flex-wrap gap-4 justify-center">
+                        <button class="btn-gradient px-8 py-4 rounded-full font-semibold text-white">
+                            <span>Comenzar Prueba Gratis <i class="fas fa-arrow-right ml-2"></i></span>
+                        </button>
+                        <button class="glass px-8 py-4 rounded-full font-semibold hover:bg-white/10 transition">
+                            <i class="fas fa-calendar mr-2"></i> Agendar Demo
+                        </button>
+                    </div>
+                    <p class="text-sm text-gray-500 mt-6">14 días gratis • Sin tarjeta de crédito</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contacto" class="py-24">
+        <div class="container mx-auto px-6">
+            <div class="grid md:grid-cols-2 gap-16">
+                <div class="reveal">
+                    <span class="text-sm font-semibold text-cyan-400 uppercase tracking-widest">Contacto</span>
+                    <h2 class="text-4xl md:text-5xl font-bold mt-3 mb-6">
+                        Hablemos sobre <span class="gradient-text">tu proyecto</span>
+                    </h2>
+                    <p class="text-gray-400 mb-8">
+                        Estamos aquí para ayudarte. Cuéntanos sobre tu visión y juntos haremos realidad tus ideas.
+                    </p>
+
+                    <div class="space-y-6">
+                        <div class="flex items-center gap-4">
+                            <div class="feature-icon w-12 h-12 rounded-xl flex items-center justify-center">
+                                <i class="fas fa-envelope text-blue-400"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-400">Email</p>
+                                <p class="font-semibold">hola@nexus.com</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="feature-icon w-12 h-12 rounded-xl flex items-center justify-center">
+                                <i class="fas fa-phone text-purple-400"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-400">Teléfono</p>
+                                <p class="font-semibold">+1 (555) 123-4567</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="feature-icon w-12 h-12 rounded-xl flex items-center justify-center">
+                                <i class="fas fa-map-marker-alt text-pink-400"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-400">Oficina</p>
+                                <p class="font-semibold">Ciudad de México, MX</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 mt-8">
+                        <a href="#" class="w-12 h-12 glass rounded-full flex items-center justify-center hover:bg-white/10 transition">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="#" class="w-12 h-12 glass rounded-full flex items-center justify-center hover:bg-white/10 transition">
+                            <i class="fab fa-linkedin"></i>
+                        </a>
+                        <a href="#" class="w-12 h-12 glass rounded-full flex items-center justify-center hover:bg-white/10 transition">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        <a href="#" class="w-12 h-12 glass rounded-full flex items-center justify-center hover:bg-white/10 transition">
+                            <i class="fab fa-github"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="glass rounded-3xl p-8 reveal">
+                    <form id="contactForm" class="space-y-6" onsubmit="handleSubmit(event)">
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">Nombre Completo</label>
+                            <input type="text" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 transition" placeholder="Tu nombre">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">Email</label>
+                            <input type="email" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 transition" placeholder="tu@email.com">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">Asunto</label>
+                            <select class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 transition">
+                                <option class="bg-gray-900">Desarrollo Web</option>
+                                <option class="bg-gray-900">Apps Móviles</option>
+                                <option class="bg-gray-900">Diseño UX/UI</option>
+                                <option class="bg-gray-900">Marketing Digital</option>
+                                <option class="bg-gray-900">Otro</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">Mensaje</label>
+                            <textarea required rows="4" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 transition resize-none" placeholder="Cuéntanos sobre tu proyecto..."></textarea>
+                        </div>
+                        <button type="submit" class="w-full btn-gradient rounded-full py-4 font-semibold text-white">
+                            <span>Enviar Mensaje <i class="fas fa-paper-plane ml-2"></i></span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 py-12">
+        <div class="container mx-auto px-6">
+            <div class="grid md:grid-cols-4 gap-8 mb-8">
+                <div>
+                    <a href="#" class="flex items-center gap-2 text-2xl font-bold mb-4">
+                        <div class="w-10 h-10 gradient-bg rounded-lg flex items-center justify-center">
+                            <i class="fas fa-bolt text-white"></i>
+                        </div>
+                        <span class="gradient-text">Nexus</span>
+                    </a>
+                    <p class="text-gray-400 text-sm">
+                        Transformando el futuro digital con innovación y excelencia.
+                    </p>
+                </div>
+                <div>
+                    <h4 class="font-bold mb-4">Empresa</h4>
+                    <ul class="space-y-2 text-sm text-gray-400">
+                        <li><a href="#" class="hover:text-white transition">Sobre Nosotros</a></li>
+                        <li><a href="#" class="hover:text-white transition">Equipo</a></li>
+                        <li><a href="#" class="hover:text-white transition">Carreras</a></li>
+                        <li><a href="#" class="hover:text-white transition">Blog</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold mb-4">Servicios</h4>
+                    <ul class="space-y-2 text-sm text-gray-400">
+                        <li><a href="#" class="hover:text-white transition">Desarrollo Web</a></li>
+                        <li><a href="#" class="hover:text-white transition">Apps Móviles</a></li>
+                        <li><a href="#" class="hover:text-white transition">Diseño UX/UI</a></li>
+                        <li><a href="#" class="hover:text-white transition">Marketing</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold mb-4">Newsletter</h4>
+                    <p class="text-sm text-gray-400 mb-4">Recibe las últimas novedades.</p>
+                    <form class="flex gap-2">
+                        <input type="email" placeholder="tu@email.com" class="flex-1 bg-white/5 border border-white/10 rounded-full px-4 py-2 text-sm focus:outline-none focus:border-blue-500">
+                        <button type="submit" class="btn-gradient w-10 h-10 rounded-full flex items-center justify-center">
+                            <span><i class="fas fa-paper-plane"></i></span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                <p class="text-sm text-gray-400">
+                    © 2026 Nexus. Todos los derechos reservados.
+                </p>
+                <div class="flex gap-6 text-sm text-gray-400">
+                    <a href="#" class="hover:text-white transition">Privacidad</a>
+                    <a href="#" class="hover:text-white transition">Términos</a>
+                    <a href="#" class="hover:text-white transition">Cookies</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Back to Top Button -->
+    <button id="backToTop" onclick="scrollToTop()" class="fixed bottom-8 right-8 w-12 h-12 btn-gradient rounded-full text-white shadow-lg opacity-0 transition-all duration-300 z-40">
+        <span><i class="fas fa-arrow-up"></i></span>
+    </button>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-8 left-1/2 transform -translate-x-1/2 glass rounded-full px-6 py-3 opacity-0 transition-all duration-300 z-50 pointer-events-none">
+        <p id="toastMessage" class="text-sm font-semibold"></p>
     </div>
 
     <script>
-        // ==================== APP CORE ====================
-        const app = {
-            // State
-            canvas: null,
-            elements: [],
-            selectedElement: null,
-            history: [],
-            historyIndex: -1,
-            currentResponsive: 'desktop',
-            draggedComponent: null,
-
-            // Initialize
-            init() {
-                this.canvas = document.getElementById('canvas');
-                this.setupEventListeners();
-                this.loadProject();
-                this.updateResponsiveSize();
-            },
-
-            // Event Listeners
-            setupEventListeners() {
-                // Drag and Drop
-                document.addEventListener('dragstart', (e) => this.handleDragStart(e));
-                document.addEventListener('dragend', (e) => this.handleDragEnd(e));
-
-                // Canvas Click
-                this.canvas.addEventListener('click', (e) => this.selectElement(e));
-
-                // Keyboard
-                document.addEventListener('keydown', (e) => {
-                    if (e.key === 'Delete' && this.selectedElement) this.deleteElement();
-                    if (e.ctrlKey && e.key === 'z') this.undo();
-                    if (e.ctrlKey && e.key === 'y') this.redo();
-                });
-
-                // Project Name
-                document.getElementById('projectName').addEventListener('change', () => this.save());
-
-                // Component Search
-                document.getElementById('searchComponents').addEventListener('input', (e) => this.filterComponents(e.target.value));
-            },
-
-            // Drag Start
-            handleDragStart(e) {
-                if (e.target.classList.contains('draggable-item') && e.target.hasAttribute('data-type')) {
-                    this.draggedComponent = e.target.getAttribute('data-type');
-                    e.dataTransfer.effectAllowed = 'copy';
-                    e.dataTransfer.setData('text/plain', this.draggedComponent);
-                }
-            },
-
-            handleDragEnd(e) {
-                this.draggedComponent = null;
-            },
-
-            // Canvas Drag Over
-            handleDragOver(e) {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = 'copy';
-                this.canvas.classList.add('drag-over');
-            },
-
-            handleDragLeave(e) {
-                if (e.target === this.canvas) {
-                    this.canvas.classList.remove('drag-over');
-                }
-            },
-
-            // Drop Handler
-            handleDrop(e) {
-                e.preventDefault();
-                this.canvas.classList.remove('drag-over');
-
-                const type = e.dataTransfer.getData('text/plain');
-                if (type) {
-                    const rect = this.canvas.getBoundingClientRect();
-                    const x = e.clientX - rect.left;
-                    const y = e.clientY - rect.top;
-                    this.addElement(type, { x, y });
-                }
-            },
-
-            // Add Element
-            addElement(type, position = {}) {
-                const element = this.createElementData(type);
-                element.position = position;
-                this.elements.push(element);
-                this.saveHistory();
-                this.renderCanvas();
-                this.selectElementById(element.id);
-            },
-
-            // Create Element Data
-            createElementData(type) {
-                const id = 'elem-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
-                let element = {
-                    id,
-                    type,
-                    content: this.getDefaultContent(type),
-                    styles: this.getDefaultStyles(type),
-                    children: [],
-                    position: { x: 20, y: 20 }
-                };
-                return element;
-            },
-
-            // Default Content
-            getDefaultContent(type) {
-                const contents = {
-                    h1: 'Título Principal',
-                    h2: 'Subtítulo',
-                    h3: 'Encabezado',
-                    p: 'Haz clic para editar este párrafo. Añade tu propio contenido y personaliza el estilo.',
-                    button: 'Botón',
-                    image: 'https://via.placeholder.com/300x200?text=Imagen',
-                    input: '',
-                    textarea: '',
-                    container: '',
-                    card: '',
-                    'columns-2': '',
-                    'columns-3': '',
-                    divider: ''
-                };
-                return contents[type] || '';
-            },
-
-            // Default Styles
-            getDefaultStyles(type) {
-                return {
-                    fontSize: type.includes('h1') ? '32' : type.includes('h2') ? '24' : type.includes('h3') ? '20' : '16',
-                    color: '#1f2937',
-                    backgroundColor: type === 'container' ? '#f3f4f6' : type === 'card' ? '#ffffff' : 'transparent',
-                    padding: type === 'container' ? '16' : type === 'card' ? '16' : '0',
-                    margin: '8',
-                    textAlign: 'left',
-                    fontWeight: type.includes('h') ? '700' : '400',
-                    width: '100',
-                    widthUnit: '%',
-                    borderRadius: type === 'button' ? '6' : type === 'card' ? '8' : '0',
-                    border: type === 'card' ? '1px solid #e5e7eb' : 'none',
-                    opacity: '100'
-                };
-            },
-
-            // Render Canvas
-            renderCanvas() {
-                this.canvas.innerHTML = '';
-                this.elements.forEach(el => {
-                    this.canvas.appendChild(this.renderElement(el));
-                });
-                this.updateLayersTree();
-            },
-
-            // Render Individual Element
-            renderElement(element) {
-                let el;
-
-                switch(element.type) {
-                    case 'h1':
-                    case 'h2':
-                    case 'h3':
-                        el = document.createElement(element.type);
-                        el.textContent = element.content;
-                        break;
-                    case 'p':
-                        el = document.createElement('p');
-                        el.textContent = element.content;
-                        break;
-                    case 'button':
-                        el = document.createElement('button');
-                        el.textContent = element.content;
-                        break;
-                    case 'image':
-                        el = document.createElement('img');
-                        el.src = element.content;
-                        el.style.maxWidth = '100%';
-                        el.style.height = 'auto';
-                        el.alt = 'Imagen';
-                        break;
-                    case 'input':
-                        el = document.createElement('input');
-                        el.type = 'text';
-                        el.placeholder = element.content || 'Ingresa texto...';
-                        break;
-                    case 'textarea':
-                        el = document.createElement('textarea');
-                        el.placeholder = element.content || 'Ingresa texto...';
-                        el.rows = 4;
-                        break;
-                    case 'container':
-                        el = document.createElement('div');
-                        el.textContent = 'Contenedor';
-                        break;
-                    case 'card':
-                        el = document.createElement('div');
-                        el.textContent = 'Tarjeta';
-                        break;
-                    case 'columns-2':
-                        el = document.createElement('div');
-                        el.classList.add('grid', 'grid-cols-2', 'gap-4');
-                        el.innerHTML = '<div style="background: #f3f4f6; padding: 20px; border-radius: 8px;">Columna 1</div><div style="background: #f3f4f6; padding: 20px; border-radius: 8px;">Columna 2</div>';
-                        break;
-                    case 'columns-3':
-                        el = document.createElement('div');
-                        el.classList.add('grid', 'grid-cols-3', 'gap-4');
-                        el.innerHTML = '<div style="background: #f3f4f6; padding: 20px; border-radius: 8px;">Col 1</div><div style="background: #f3f4f6; padding: 20px; border-radius: 8px;">Col 2</div><div style="background: #f3f4f6; padding: 20px; border-radius: 8px;">Col 3</div>';
-                        break;
-                    case 'divider':
-                        el = document.createElement('hr');
-                        el.style.margin = '20px 0';
-                        el.style.borderColor = '#e5e7eb';
-                        break;
-                }
-
-                // Apply Styles
-                this.applyStyles(el, element.styles);
-
-                // Canvas Element Setup
-                el.classList.add('canvas-element');
-                el.setAttribute('data-id', element.id);
-                el.style.position = 'relative';
-
-                if (this.selectedElement && this.selectedElement.id === element.id) {
-                    el.classList.add('selected');
-                }
-
-                el.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    this.selectElementById(element.id);
-                });
-
-                return el;
-            },
-
-            // Apply Styles
-            applyStyles(el, styles) {
-                el.style.fontSize = styles.fontSize + 'px';
-                el.style.color = styles.color;
-                el.style.backgroundColor = styles.backgroundColor;
-                el.style.padding = styles.padding + 'px';
-                el.style.margin = styles.margin + 'px';
-                el.style.textAlign = styles.textAlign;
-                el.style.fontWeight = styles.fontWeight;
-                el.style.borderRadius = styles.borderRadius + 'px';
-                el.style.border = styles.border;
-                el.style.opacity = styles.opacity / 100;
-
-                if (styles.width) {
-                    el.style.width = styles.width + styles.widthUnit;
-                }
-
-                // Button specific
-                if (el.tagName === 'BUTTON') {
-                    el.classList.add('px-4', 'py-2', 'rounded', 'font-semibold', 'cursor-pointer', 'transition');
-                    el.style.backgroundColor = el.style.backgroundColor || '#3b82f6';
-                    el.style.color = '#ffffff';
-                }
-
-                // Input/Textarea
-                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
-                    el.style.width = '100%';
-                    el.style.padding = '8px 12px';
-                    el.style.border = '1px solid #d1d5db';
-                    el.style.borderRadius = '6px';
-                    el.style.fontSize = '14px';
-                }
-            },
-
-            // Select Element
-            selectElement(e) {
-                if (e.target === this.canvas) {
-                    this.selectedElement = null;
-                } else {
-                    const canvasElement = e.target.closest('.canvas-element');
-                    if (canvasElement) {
-                        const id = canvasElement.getAttribute('data-id');
-                        this.selectElementById(id);
-                    }
-                }
-                this.updatePropertiesPanel();
-                this.renderCanvas();
-            },
-
-            selectElementById(id) {
-                this.selectedElement = this.elements.find(el => el.id === id);
-                this.updatePropertiesPanel();
-                this.renderCanvas();
-            },
-
-            // Update Properties Panel
-            updatePropertiesPanel() {
-                const panel = document.getElementById('propertiesPanel');
-                const nameEl = document.getElementById('selectedElementName');
-
-                if (!this.selectedElement) {
-                    panel.innerHTML = '<p class="text-xs text-slate-500 text-center py-8">Selecciona un elemento en el canvas para editar sus propiedades</p>';
-                    nameEl.textContent = 'Selecciona un elemento';
-                    return;
-                }
-
-                nameEl.textContent = this.getElementLabel(this.selectedElement.type);
-
-                let html = `
-                    <div class="space-y-4">
-                        <!-- Content -->
-                        ${['h1', 'h2', 'h3', 'p', 'button', 'input', 'textarea'].includes(this.selectedElement.type) ? `
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-300 mb-2">Contenido</label>
-                                <textarea id="contentInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500 resize-none" rows="2">${this.selectedElement.content}</textarea>
-                            </div>
-                        ` : ''}
-
-                        ${this.selectedElement.type === 'image' ? `
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-300 mb-2">URL de Imagen</label>
-                                <input type="text" id="imageInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500" value="${this.selectedElement.content}">
-                            </div>
-                        ` : ''}
-
-                        <!-- Text Styles -->
-                        <div class="border-t border-slate-700 pt-3">
-                            <h4 class="text-xs font-semibold text-slate-300 mb-2">Texto</h4>
-
-                            <div class="space-y-2">
-                                <div>
-                                    <label class="block text-xs text-slate-400 mb-1">Tamaño</label>
-                                    <input type="number" id="fontSizeInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500" value="${this.selectedElement.styles.fontSize}" min="8" max="72">
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-2">
-                                    <div>
-                                        <label class="block text-xs text-slate-400 mb-1">Color</label>
-                                        <div class="flex items-center gap-2">
-                                            <input type="color" id="colorInput" class="bg-slate-700 border border-slate-600" value="${this.rgbToHex(this.selectedElement.styles.color)}">
-                                            <span class="text-xs text-slate-400" id="colorValue">${this.selectedElement.styles.color}</span>
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <label class="block text-xs text-slate-400 mb-1">Fondo</label>
-                                        <div class="flex items-center gap-2">
-                                            <input type="color" id="bgColorInput" class="bg-slate-700 border border-slate-600" value="${this.rgbToHex(this.selectedElement.styles.backgroundColor)}">
-                                            <span class="text-xs text-slate-400" id="bgColorValue">${this.selectedElement.styles.backgroundColor}</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-2">
-                                    <button onclick="app.toggleFontWeight()" class="bg-slate-700 hover:bg-slate-600 px-2 py-1 rounded text-xs transition ${this.selectedElement.styles.fontWeight === '700' ? 'bg-blue-600' : ''}">
-                                        <i class="fas fa-bold"></i> Bold
-                                    </button>
-                                    <select id="alignInput" class="bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500">
-                                        <option value="left">← Izquierda</option>
-                                        <option value="center">↔ Centro</option>
-                                        <option value="right">Derecha →</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Spacing & Size -->
-                        <div class="border-t border-slate-700 pt-3">
-                            <h4 class="text-xs font-semibold text-slate-300 mb-2">Espaciado</h4>
-                            <div class="grid grid-cols-2 gap-2">
-                                <div>
-                                    <label class="block text-xs text-slate-400 mb-1">Padding</label>
-                                    <input type="number" id="paddingInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500" value="${this.selectedElement.styles.padding}">
-                                </div>
-                                <div>
-                                    <label class="block text-xs text-slate-400 mb-1">Margin</label>
-                                    <input type="number" id="marginInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500" value="${this.selectedElement.styles.margin}">
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-3 gap-2 mt-2">
-                                <div>
-                                    <label class="block text-xs text-slate-400 mb-1">Ancho</label>
-                                    <input type="number" id="widthInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500" value="${this.selectedElement.styles.width}">
-                                </div>
-                                <div>
-                                    <select id="widthUnitInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500">
-                                        <option value="%">%</option>
-                                        <option value="px">px</option>
-                                        <option value="auto">auto</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block text-xs text-slate-400 mb-1">Opacidad</label>
-                                    <input type="range" id="opacityInput" class="w-full" value="${this.selectedElement.styles.opacity}" min="0" max="100">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Borders & Radius -->
-                        <div class="border-t border-slate-700 pt-3">
-                            <h4 class="text-xs font-semibold text-slate-300 mb-2">Bordes</h4>
-                            <div class="grid grid-cols-2 gap-2">
-                                <div>
-                                    <label class="block text-xs text-slate-400 mb-1">Radio</label>
-                                    <input type="number" id="radiusInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500" value="${this.selectedElement.styles.borderRadius}" min="0">
-                                </div>
-                                <div>
-                                    <label class="block text-xs text-slate-400 mb-1">Borde</label>
-                                    <input type="text" id="borderInput" class="w-full bg-slate-700 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100 focus:outline-none focus:border-blue-500" value="${this.selectedElement.styles.border}" placeholder="1px solid #ccc">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Actions -->
-                        <div class="border-t border-slate-700 pt-3">
-                            <button onclick="app.deleteElement()" class="w-full bg-red-600 hover:bg-red-700 px-3 py-2 rounded text-xs transition text-white">
-                                <i class="fas fa-trash"></i> Eliminar
-                            </button>
-                        </div>
-                    </div>
-                `;
-
-                panel.innerHTML = html;
-                this.setupPropertyListeners();
-            },
-
-            // Setup Property Listeners
-            setupPropertyListeners() {
-                const el = this.selectedElement;
-                if (!el) return;
-
-                // Content changes
-                if (document.getElementById('contentInput')) {
-                    document.getElementById('contentInput').addEventListener('input', (e) => {
-                        el.content = e.target.value;
-                        this.saveHistory();
-                        this.renderCanvas();
-                    });
-                }
-
-                if (document.getElementById('imageInput')) {
-                    document.getElementById('imageInput').addEventListener('input', (e) => {
-                        el.content = e.target.value;
-                        this.renderCanvas();
-                    });
-                }
-
-                // Font size
-                if (document.getElementById('fontSizeInput')) {
-                    document.getElementById('fontSizeInput').addEventListener('input', (e) => {
-                        el.styles.fontSize = e.target.value;
-                        this.renderCanvas();
-                    });
-                }
-
-                // Color
-                if (document.getElementById('colorInput')) {
-                    document.getElementById('colorInput').addEventListener('input', (e) => {
-                        const rgb = this.hexToRgb(e.target.value);
-                        el.styles.color = rgb;
-                        document.getElementById('colorValue').textContent = rgb;
-                        this.renderCanvas();
-                    });
-                }
-
-                // Background Color
-                if (document.getElementById('bgColorInput')) {
-                    document.getElementById('bgColorInput').addEventListener('input', (e) => {
-                        const rgb = this.hexToRgb(e.target.value);
-                        el.styles.backgroundColor = rgb;
-                        document.getElementById('bgColorValue').textContent = rgb;
-                        this.renderCanvas();
-                    });
-                }
-
-                // Text Align
-                if (document.getElementById('alignInput')) {
-                    document.getElementById('alignInput').value = el.styles.textAlign;
-                    document.getElementById('alignInput').addEventListener('change', (e) => {
-                        el.styles.textAlign = e.target.value;
-                        this.renderCanvas();
-                    });
-                }
-
-                // Spacing
-                if (document.getElementById('paddingInput')) {
-                    document.getElementById('paddingInput').addEventListener('input', (e) => {
-                        el.styles.padding = e.target.value;
-                        this.renderCanvas();
-                    });
-                }
-
-                if (document.getElementById('marginInput')) {
-                    document.getElementById('marginInput').addEventListener('input', (e) => {
-                        el.styles.margin = e.target.value;
-                        this.renderCanvas();
-                    });
-                }
-
-                // Width
-                if (document.getElementById('widthInput')) {
-                    document.getElementById('widthInput').addEventListener('input', (e) => {
-                        el.styles.width = e.target.value;
-                        this.renderCanvas();
-                    });
-                }
-
-                if (document.getElementById('widthUnitInput')) {
-                    document.getElementById('widthUnitInput').value = el.styles.widthUnit;
-                    document.getElementById('widthUnitInput').addEventListener('change', (e) => {
-                        el.styles.widthUnit = e.target.value;
-                        this.renderCanvas();
-                    });
-                }
-
-                // Opacity
-                if (document.getElementById('opacityInput')) {
-                    document.getElementById('opacityInput').addEventListener('input', (e) => {
-                        el.styles.opacity = e.target.value;
-                        this.renderCanvas();
-                    });
-                }
-
-                // Border Radius
-                if (document.getElementById('radiusInput')) {
-                    document.getElementById('radiusInput').addEventListener('input', (e) => {
-                        el.styles.borderRadius = e.target.value;
-                        this.renderCanvas();
-                    });
-                }
-
-                // Border
-                if (document.getElementById('borderInput')) {
-                    document.getElementById('borderInput').addEventListener('input', (e) => {
-                        el.styles.border = e.target.value;
-                        this.renderCanvas();
-                    });
-                }
-            },
-
-            // Helper Methods
-            getElementLabel(type) {
-                const labels = {
-                    h1: 'Título H1', h2: 'Título H2', h3: 'Título H3',
-                    p: 'Párrafo', button: 'Botón', image: 'Imagen',
-                    input: 'Input', textarea: 'Textarea', container: 'Contenedor',
-                    card: 'Tarjeta', 'columns-2': '2 Columnas', 'columns-3': '3 Columnas',
-                    divider: 'Divisor'
-                };
-                return labels[type] || type;
-            },
-
-            rgbToHex(rgb) {
-                if (!rgb || rgb === 'transparent') return '#ffffff';
-                const match = rgb.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
-                if (!match) return rgb;
-                const hex = (x) => ("0" + parseInt(x).toString(16)).slice(-2);
-                return "#" + hex(match[1]) + hex(match[2]) + hex(match[3]);
-            },
-
-            hexToRgb(hex) {
-                const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-                if (!result) return hex;
-                return "rgb(" + parseInt(result[1], 16) + ", " + parseInt(result[2], 16) + ", " + parseInt(result[3], 16) + ")";
-            },
-
-            toggleFontWeight() {
-                const el = this.selectedElement;
-                el.styles.fontWeight = el.styles.fontWeight === '700' ? '400' : '700';
-                this.saveHistory();
-                this.updatePropertiesPanel();
-                this.renderCanvas();
-            },
-
-            deleteElement() {
-                if (!this.selectedElement) return;
-                this.elements = this.elements.filter(el => el.id !== this.selectedElement.id);
-                this.selectedElement = null;
-                this.saveHistory();
-                this.renderCanvas();
-                this.updatePropertiesPanel();
-            },
-
-            // History Management
-            saveHistory() {
-                this.history = this.history.slice(0, this.historyIndex + 1);
-                this.history.push(JSON.parse(JSON.stringify(this.elements)));
-                this.historyIndex++;
-            },
-
-            undo() {
-                if (this.historyIndex > 0) {
-                    this.historyIndex--;
-                    this.elements = JSON.parse(JSON.stringify(this.history[this.historyIndex]));
-                    this.selectedElement = null;
-                    this.renderCanvas();
-                    this.updatePropertiesPanel();
-                }
-            },
-
-            redo() {
-                if (this.historyIndex < this.history.length - 1) {
-                    this.historyIndex++;
-                    this.elements = JSON.parse(JSON.stringify(this.history[this.historyIndex]));
-                    this.selectedElement = null;
-                    this.renderCanvas();
-                    this.updatePropertiesPanel();
-                }
-            },
-
-            // Responsive
-            setResponsive(device) {
-                this.currentResponsive = device;
-                document.querySelectorAll('.responsive-btn').forEach(btn => btn.classList.remove('bg-blue-600'));
-                document.querySelector(`[data-device="${device}"]`).classList.add('bg-blue-600');
-
-                const canvasWrapper = document.querySelector('.canvas-wrapper');
-                const canvas = this.canvas;
-
-                const widths = {
-                    desktop: '100%',
-                    tablet: '768px',
-                    mobile: '375px'
-                };
-
-                canvas.style.maxWidth = widths[device];
-                canvasWrapper.style.justifyContent = device === 'desktop' ? 'flex-start' : 'center';
-
-                this.updateResponsiveSize();
-            },
-
-            updateResponsiveSize() {
-                const sizes = {
-                    desktop: '1920 x 1080',
-                    tablet: '768 x 1024',
-                    mobile: '375 x 812'
-                };
-                document.getElementById('responsiveSize').textContent = sizes[this.currentResponsive];
-            },
-
-            // Preview Mode
-            previewMode() {
-                const previewContent = document.getElementById('previewContent');
-                previewContent.innerHTML = this.canvas.innerHTML;
-                document.getElementById('previewModal').classList.add('show');
-            },
-
-            // Export Code
-            exportCode() {
-                const html = this.generateHTML();
-                document.getElementById('exportCode').value = html;
-                document.getElementById('exportModal').classList.add('show');
-            },
-
-            generateHTML() {
-                const canvasHTML = this.canvas.innerHTML;
-                const projectName = document.getElementById('projectName').value || 'Mi Proyecto';
-
-                return `<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${projectName}</title>
-    <script src="https://cdn.tailwindcss.com"><\/script>
-    <style>
-        * { box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    </style>
-</head>
-<body class="bg-white">
-    <div class="container mx-auto p-6">
-        ${canvasHTML}
-    </div>
-</body>
-</html>`;
-            },
-
-            copyToClipboard() {
-                const code = document.getElementById('exportCode');
-                code.select();
-                document.execCommand('copy');
-                this.showToast('¡Código copiado al portapapeles!');
-            },
-
-            downloadHTML() {
-                const html = document.getElementById('exportCode').value;
-                const blob = new Blob([html], { type: 'text/html' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = (document.getElementById('projectName').value || 'proyecto') + '.html';
-                a.click();
-                URL.revokeObjectURL(url);
-                this.showToast('¡HTML descargado!');
-            },
-
-            // Save & Load
-            save() {
-                const project = {
-                    name: document.getElementById('projectName').value,
-                    elements: this.elements,
-                    timestamp: Date.now()
-                };
-                localStorage.setItem('webflow_project', JSON.stringify(project));
-                this.showToast('¡Proyecto guardado!');
-            },
-
-            loadProject() {
-                const saved = localStorage.getItem('webflow_project');
-                if (saved) {
-                    const project = JSON.parse(saved);
-                    document.getElementById('projectName').value = project.name;
-                    this.elements = project.elements;
-                    this.history.push(JSON.parse(JSON.stringify(this.elements)));
-                    this.historyIndex = 0;
-                    this.renderCanvas();
-                }
-            },
-
-            showToast(message) {
-                const toast = document.createElement('div');
-                toast.className = 'toast';
-                toast.textContent = message;
-                document.body.appendChild(toast);
-                setTimeout(() => toast.remove(), 3000);
-            },
-
-            filterComponents(query) {
-                document.querySelectorAll('.component-card').forEach(card => {
-                    const text = card.textContent.toLowerCase();
-                    card.style.display = text.includes(query.toLowerCase()) ? 'block' : 'none';
-                });
-            },
-
-            updateLayersTree() {
-                const tree = document.getElementById('layersTree');
-                tree.innerHTML = '';
-
-                this.elements.forEach(el => {
-                    const layer = document.createElement('div');
-                    layer.className = 'layer-item';
-                    layer.textContent = this.getElementLabel(el.type);
-
-                    if (this.selectedElement && this.selectedElement.id === el.id) {
-                        layer.classList.add('active');
-                    }
-
-                    layer.addEventListener('click', () => this.selectElementById(el.id));
-                    tree.appendChild(layer);
-                });
+        // Mobile menu
+        function toggleMenu() {
+            const menu = document.getElementById('mobileMenu');
+            menu.classList.toggle('open');
+        }
+
+        // Form submit
+        function handleSubmit(e) {
+            e.preventDefault();
+            showToast('¡Mensaje enviado correctamente! Te contactaremos pronto.');
+            e.target.reset();
+        }
+
+        // Toast notification
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            toastMessage.textContent = message;
+            toast.style.opacity = '1';
+            toast.style.transform = 'translateX(-50%) translateY(0)';
+            setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 3000);
+        }
+
+        // Scroll to top
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Show/hide back to top button
+        window.addEventListener('scroll', () => {
+            const btn = document.getElementById('backToTop');
+            if (window.scrollY > 500) {
+                btn.style.opacity = '1';
+                btn.style.pointerEvents = 'auto';
+            } else {
+                btn.style.opacity = '0';
+                btn.style.pointerEvents = 'none';
             }
+        });
+
+        // Reveal on scroll animation
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
         };
 
-        // Initialize App
-        document.addEventListener('DOMContentLoaded', () => app.init());
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.reveal').forEach(el => {
+            observer.observe(el);
+        });
+
+        // Counter animation for stats
+        function animateCounter(element, target, duration = 2000) {
+            let start = 0;
+            const increment = target / (duration / 16);
+            const timer = setInterval(() => {
+                start += increment;
+                if (start >= target) {
+                    element.textContent = target.toLocaleString();
+                    clearInterval(timer);
+                } else {
+                    element.textContent = Math.floor(start).toLocaleString();
+                }
+            }, 16);
+        }
+
+        // Smooth scroll for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+
+        // Welcome message
+        setTimeout(() => {
+            showToast('¡Bienvenido a Nexus! 🚀');
+        }, 1000);
     </script>
 </body>
 </html>
